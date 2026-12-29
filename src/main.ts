@@ -57,11 +57,15 @@ function applyLayout(): void {
   if (rightArrow) drawArrow(rightArrow, 1, keyCap);
 }
 
+function setText(target: HTMLElement, text: string): void {
+  if (target.textContent !== text) target.textContent = text;
+}
+
 function updateText(): void {
   const def = roomDef(state.roomNumber);
-  titleText.textContent = `${def.number} ${def.name}`;
-  hintText.textContent = def.hint;
-  noiseText.textContent = `NOISE ${state.noise}`;
+  setText(titleText, `${def.number} ${def.name}`);
+  setText(hintText, def.hint);
+  setText(noiseText, `NOISE ${state.noise}`);
 }
 
 let lastTime = performance.now();
