@@ -1,4 +1,5 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
+import { ARROW_SIZE, arrowColumns } from "./arrow";
 import { roomDef, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
 import { HACKER_HEIGHT, HACKER_WIDTH } from "./walk";
 import { doorOpen, terrainOf, type WorldState } from "./world";
@@ -124,16 +125,13 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
  * On a computer the arrow sits on a key cap, to show which key walks.
  */
 export function drawArrow(canvas: HTMLCanvasElement, direction: -1 | 1, keyCap: boolean): void {
-  const size = 16;
+  const size = ARROW_SIZE;
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, size, size);
-  const half = keyCap ? 3 : 5;
-  const reach = keyCap ? 5 : 8;
   const midY = size / 2;
-  const tip = size / 2 + (direction * reach) / 2;
   ctx.fillStyle = LIGHTEST;
   if (keyCap) {
     ctx.fillRect(0, 0, size, 1);
@@ -141,9 +139,7 @@ export function drawArrow(canvas: HTMLCanvasElement, direction: -1 | 1, keyCap: 
     ctx.fillRect(0, 0, 1, size);
     ctx.fillRect(size - 1, 0, 1, size);
   }
-  for (let i = 0; i < reach; i++) {
-    const h = Math.round((half * (reach - 1 - i)) / (reach - 1)) * 2 + 1;
-    const x = direction === 1 ? tip - 1 - i : tip + i;
-    ctx.fillRect(Math.round(x), Math.round(midY - h / 2), 1, h);
+  for (const { x, height } of arrowColumns(direction, keyCap)) {
+    ctx.fillRect(x, Math.round(midY - height / 2), 1, height);
   }
 }
