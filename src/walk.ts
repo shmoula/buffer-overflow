@@ -16,23 +16,18 @@ export function isOverHole(terrain: Terrain, x: number): boolean {
   return levelAt(terrain, Math.floor(x)) === 0;
 }
 
-/** Keep x out of the walls beside the tile `tile`, which the hacker stands on, and inside the room. */
-function clampBeside(terrain: Terrain, tile: number, x: number): number {
-  const here = levelAt(terrain, tile);
-  let result = Math.min(Math.max(x, MIN_X), MAX_X);
-  if (here === 0) return result;
-  if (levelAt(terrain, tile + 1) >= here + 2) result = Math.min(result, tile + 1 - MARGIN);
-  if (levelAt(terrain, tile - 1) >= here + 2) result = Math.max(result, tile + MARGIN);
-  return result;
-}
-
 /**
  * Ride and nudge: the ground may have changed under or beside the hacker.
  * A wall that now overlaps their side pushes them to 0.4 from it.
  */
 export function settle(terrain: Terrain, x: number): number {
-  const clamped = Math.min(Math.max(x, MIN_X), MAX_X);
-  return clampBeside(terrain, Math.floor(clamped), clamped);
+  let result = Math.min(Math.max(x, MIN_X), MAX_X);
+  const tile = Math.floor(result);
+  const here = levelAt(terrain, tile);
+  if (here === 0) return result;
+  if (levelAt(terrain, tile + 1) >= here + 2) result = Math.min(result, tile + 1 - MARGIN);
+  if (levelAt(terrain, tile - 1) >= here + 2) result = Math.max(result, tile + MARGIN);
+  return result;
 }
 
 /**

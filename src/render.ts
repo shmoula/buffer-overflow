@@ -8,7 +8,7 @@ export const DARK = "#436C40";
 export const LIGHT = "#97C272";
 export const LIGHTEST = "#D8FABD";
 
-const COLORS: Record<string, string> = { O: DARKEST, B: DARK, H: DARK, L: LIGHTEST };
+const COLORS: Record<string, string> = { O: DARKEST, B: DARK, H: DARK, L: LIGHTEST, E: DARKEST };
 
 /** 8 × 15 pixels: O outline, H hood, L face, E eye, B body. Facing right. */
 const HEAD = [
@@ -52,7 +52,7 @@ function drawSprite(
     for (let c = 0; c < width; c++) {
       const ch = row[flip ? width - 1 - c : c];
       if (!ch || ch === ".") continue;
-      rect(ctx, left + c * unitX, top + r * unitY, unitX, unitY, ch === "E" ? DARKEST : (COLORS[ch] ?? DARKEST));
+      rect(ctx, left + c * unitX, top + r * unitY, unitX, unitY, COLORS[ch] ?? DARKEST);
     }
   });
 }
