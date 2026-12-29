@@ -30,6 +30,11 @@ export function setupWalkInput(leftButton: HTMLElement, rightButton: HTMLElement
 
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Auto-repeat is not a new press: after a stop, the player must press again.
+    if (e.repeat) {
+      if (LEFT_KEYS.has(e.code) || RIGHT_KEYS.has(e.code)) e.preventDefault();
+      return;
+    }
     if (LEFT_KEYS.has(e.code) || RIGHT_KEYS.has(e.code)) {
       keys.add(e.code);
       e.preventDefault();
