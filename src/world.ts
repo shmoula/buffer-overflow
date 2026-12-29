@@ -1,0 +1,128 @@
+/**
+ * One fixed step of a whole room: walking, freeze, clear, data and door, and fail.
+ * Plain functions: a state goes in, a new state comes out.
+ */
+import { roomDef, roomTerrain, type Facing, type Terrain } from "./room";
+import { isOverHole, settle, walk } from "./walk";
+
+/** The world always advances in steps of exactly this many seconds. */
+export const STEP = 1 / 60;
+/** How long the room stays on screen after Fell before it restarts. */
+export const FAIL_SECONDS = 1.2;
+const FAIL_TICKS = Math.round(FAIL_SECONDS / STEP);
+/** Guards against float drift when frame times are added up. */
+const EPSILON = 1e-6;
+
+export interface WorldState {
+  roomNumber: number;
+  /** Levels of columns 1 to 16. */
+  wave: readonly number[];
+  /** The hacker's middle, in tiles. */
+  x: number;
+  facing: Facing;
+  /** Walked during the last step; the picture uses it for the 2-step walk. */
+  walking: boolean;
+  /** Whole steps of world time since the room started. The room clock is ticks / 60. */
+  ticks: number;
+  /** Room noise: the sum of all commits since the room started. */
+  noise: number;
+  /** Seconds of lock left after a commit. */
+  lock: number;
+  /** Room 6: the data has been taken and the door is open. */
+  dataTaken: boolean;
+  /** `fell` shows the room for FAIL_SECONDS and then restarts it. `cleared` freezes it for good. */
+  status: "playing" | "fell" | "cleared";
+  /** Steps spent in `fell`. */
+  failTicks: number;
+  /** While true a step changes nothing: a drawing exists, or the game is paused. */
+  frozen: boolean;
+  /** Seconds handed to `advance` that did not yet make a whole step. */
+  leftover: number;
+}
+
+export interface WorldInput {
+  /** Walking direction held: -1 left, 0 none, 1 right. */
+  dir: -1 | 0 | 1;
+}
+
+export function startRoom(roomNumber: number): WorldState {
+  return {
+    roomNumber,
+    wave: roomDef(roomNumber).wave,
+    x: 1.5,
+    facing: 1,
+    walking: false,
+    ticks: 0,
+    noise: 0,
+    lock: 0,
+    dataTaken: false,
+    status: "playing",
+    failTicks: 0,
+    frozen: false,
+    leftover: 0,
+  };
+}
+
+export function terrainOf(state: WorldState): Terrain {
+  return { ...roomTerrain(roomDef(state.roomNumber)), wave: state.wave };
+}
+
+/** The room clock in seconds of world time. */
+export function clockSeconds(state: WorldState): number {
+  return state.ticks * STEP;
+}
+
+/** Rooms 1 to 5: always open. Room 6: once the data is taken. */
+export function doorOpen(state: WorldState): boolean {
+  return roomDef(state.roomNumber).dataTile === null || state.dataTaken;
+}
+
+/**
+ * Change the wave. Level changes count at once for the rules: the hacker rides a
+ * column that moves under them, and a wall that rises beside them nudges them to 0.4 from it.
+ */
+export function replaceWave(state: WorldState, wave: readonly number[]): WorldState {
+  const next = { ...state, wave };
+  return { ...next, x: settle(terrainOf(next), state.x) };
+}
+
+/** One fixed step of 1/60 s. */
+export function stepWorld(state: WorldState, input: WorldInput): WorldState {
+  if (state.frozen || state.status === "cleared") return state;
+
+  if (state.status === "fell") {
+    const failTicks = state.failTicks + 1;
+    if (failTicks >= FAIL_TICKS) return { ...startRoom(state.roomNumber), leftover: state.leftover };
+    return { ...state, failTicks };
+  }
+
+  const def = roomDef(state.roomNumber);
+  const terrain = terrainOf(state);
+  const x = walk(terrain, state.x, input.dir, STEP);
+  const next: WorldState = {
+    ...state,
+    x,
+    walking: input.dir !== 0 && x !== state.x,
+    facing: input.dir === 0 ? state.facing : input.dir,
+    ticks: state.ticks + 1,
+  };
+
+  if (isOverHole(terrain, x)) return { ...next, walking: false, status: "fell", failTicks: 0 };
+
+  if (def.dataTile === null) {
+    return x >= def.doorTile ? { ...next, walking: false, status: "cleared" } : next;
+  }
+  // Room 6: the data first, then the door.
+  if (!state.dataTaken) return x >= def.dataTile ? { ...next, dataTaken: true } : next;
+  return x < def.doorTile + 1 ? { ...next, walking: false, status: "cleared" } : next;
+}
+
+/** Advance by `seconds` of real time, in whole steps of 1/60 s. A frozen world ignores the time. */
+export function advance(state: WorldState, seconds: number, input: WorldInput): WorldState {
+  if (state.frozen) return state;
+  const total = state.leftover + seconds;
+  const steps = Math.floor(total / STEP + EPSILON);
+  let current: WorldState = { ...state, leftover: Math.max(0, total - steps * STEP) };
+  for (let i = 0; i < steps; i++) current = stepWorld(current, input);
+  return current;
+}
