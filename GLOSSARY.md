@@ -100,7 +100,7 @@ _Avoid_: Radius, range
 ## Drones
 
 **Drone**:
-A watcher hovering at level 10 that catches the **Hacker** with its **Light**. It is either a **Listener** or a **Sentry**.
+A watcher hovering 10 **Tiles** above the bottom of the **Room** that catches the **Hacker** with its **Light**. It is either a **Listener** or a **Sentry**.
 _Avoid_: Guard, enemy
 
 **Listener**:
