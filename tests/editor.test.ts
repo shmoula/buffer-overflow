@@ -69,8 +69,8 @@ describe("dragging", () => {
     let s = pressEditor(startRoom(1), 7, 1);
     s = dragEditor(s, 8, 3);
     expect(levels(s).slice(6, 8)).toEqual([1, 3]);
-    s = dragEditor(s, 7, 2);
-    expect(levels(s).slice(6, 8)).toEqual([2, 3]);
+    s = dragEditor(s, 7, 0);
+    expect(levels(s).slice(6, 8)).toEqual([0, 3]);
   });
 
   test("a drag can lower columns, down to level 0", () => {
