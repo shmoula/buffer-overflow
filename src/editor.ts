@@ -43,7 +43,7 @@ function setColumn(wave: readonly number[], column: number, wanted: number, ink:
   const current = wave[index] ?? 0;
   const others = inkUsed(wave) - current;
   const floor = column === occupied ? 1 : 0;
-  const level = Math.min(Math.max(wanted, floor, 0), MAX_LEVEL);
+  const level = Math.min(Math.max(wanted, floor), MAX_LEVEL);
   // Never lower than it already is: a drawing is always valid, so the cap can't go below the current level.
   const capped = Math.max(Math.min(level, ink - others), Math.min(current, level));
   const next = [...wave];

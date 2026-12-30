@@ -110,7 +110,7 @@ function updateText(): void {
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
   const drawing = state.drawing !== null;
   document.body.classList.toggle("drawing", drawing);
-  if (cancelButton.disabled === drawing) cancelButton.disabled = !drawing;
+  cancelButton.disabled = !drawing;
 }
 
 let lastTime = performance.now();
