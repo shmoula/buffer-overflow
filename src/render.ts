@@ -1,6 +1,7 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
 import { inkUsed, shownWave } from "./editor";
+import type { HexPicture } from "./failure";
 import { DRONE_LEVEL, isLit } from "./light";
 import type { Layout } from "./layout";
 import { roomDef, tileOfColumn, COLUMN_COUNT, MAX_LEVEL, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
@@ -215,6 +216,24 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
   }
   drawHacker(ctx, state, tile, bottom);
   drawDrone(ctx, state, tile);
+}
+
+const PALETTE = [DARKEST, DARK, LIGHT, LIGHTEST] as const;
+
+/** Draw the failure picture once: one hex digit per tile. Empty columns stay clear so the room shows. */
+export function drawHexPicture(ctx: CanvasRenderingContext2D, picture: HexPicture, tile: number): void {
+  ctx.imageSmoothingEnabled = false;
+  ctx.font = `${Math.round(tile * 0.6)}px "Press Start 2P", monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  picture.forEach((column, c) => {
+    column.forEach((cell, r) => {
+      if (!cell) return;
+      rect(ctx, c * tile, r * tile, tile, tile, PALETTE[cell.background]);
+      ctx.fillStyle = PALETTE[cell.foreground];
+      ctx.fillText(cell.digit, (c + 0.5) * tile, (r + 0.5) * tile);
+    });
+  });
 }
 
 /**

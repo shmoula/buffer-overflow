@@ -213,3 +213,51 @@ body.computer #cancel {
   justify-self: start;
   margin: 28px 0 0 8px;
 }
+
+/* Failure screen: over the frozen room, the picture behind and the text on a darkest panel. */
+#room-wrap {
+  position: relative;
+  width: var(--room-w);
+  height: var(--room-h);
+  flex: none;
+}
+
+#failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#failed[hidden] {
+  display: none;
+}
+
+#fail-picture {
+  position: absolute;
+  inset: 0;
+  width: var(--room-w);
+  height: var(--room-h);
+}
+
+#fail-text {
+  position: relative;
+  padding: calc(var(--tile) * 0.5) calc(var(--tile) * 0.75);
+  background: #08281d;
+  border: 2px solid #d8fabd;
+  text-align: center;
+}
+
+#fail-text p {
+  margin: 0;
+}
+
+#fail-title {
+  font-size: calc(var(--room-w) / 22);
+}
+
+#fail-reason {
+  margin-top: calc(var(--tile) * 0.5);
+  font-size: calc(var(--room-w) / 22);
+}
