@@ -33,7 +33,16 @@
         <span id="noise">NOISE 0</span>
       </header>
       <p id="hint"></p>
-      <canvas id="room" aria-label="The room"></canvas>
+      <div id="room-wrap">
+        <canvas id="room" aria-label="The room"></canvas>
+        <div id="failed" hidden>
+          <canvas id="fail-picture" aria-hidden="true"></canvas>
+          <div id="fail-text" role="alert">
+            <p id="fail-title">BUFFER OVERFLOW</p>
+            <p id="fail-reason"></p>
+          </div>
+        </div>
+      </div>
       <div id="controls">
         <div id="walk">
           <button id="walk-left" type="button" aria-label="Walk left"><canvas width="16" height="16"></canvas></button>
