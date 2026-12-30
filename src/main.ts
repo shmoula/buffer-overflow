@@ -1,6 +1,6 @@
 import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
-import { setupWalkInput } from "./input";
+import { setupWalkInput, walkDirection } from "./input";
 import { layoutFor, type Layout } from "./layout";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
@@ -119,8 +119,7 @@ function frame(now: number): void {
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
   // Keys pressed while time is frozen must not walk when it restarts.
-  if (state.frozen) walkInput.release();
-  state = advance(state, seconds, { dir: walkInput.dir() });
+  state = advance(state, seconds, { dir: walkDirection(walkInput, state.frozen) });
   updateText();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (roomContext) drawRoom(roomContext, state, layout.tile);
