@@ -141,4 +141,14 @@ describe("the change animation", () => {
     expect(animatedWave(s)[4]).toBe(3);
     expect(s.change).toBeNull();
   });
+
+  test("a room cleared mid-glide shows the final levels", () => {
+    let s = { ...startRoom(2), x: 21.97 };
+    s = commitDrawing(draw(s, [[5, 3]]));
+    expect(s.change).not.toBeNull();
+    s = stepWorld(s, { dir: 1 });
+    expect(s.status).toBe("cleared");
+    expect(s.change).toBeNull();
+    expect(animatedWave(s)[4]).toBe(3);
+  });
 });

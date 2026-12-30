@@ -137,11 +137,11 @@ export function stepWorld(state: WorldState, input: WorldInput): WorldState {
   if (isOverHole(terrain, x)) return { ...next, walking: false, status: "fell", failTicks: 0 };
 
   if (def.dataTile === null) {
-    return x >= def.doorTile ? { ...next, walking: false, status: "cleared" } : lightStep(next, terrain);
+    return x >= def.doorTile ? { ...next, walking: false, change: null, status: "cleared" } : lightStep(next, terrain);
   }
   // Room 6: the data first, then the door.
   if (!state.dataTaken) return lightStep(x >= def.dataTile ? { ...next, dataTaken: true } : next, terrain);
-  return x < def.doorTile + 1 ? { ...next, walking: false, status: "cleared" } : lightStep(next, terrain);
+  return x < def.doorTile + 1 ? { ...next, walking: false, change: null, status: "cleared" } : lightStep(next, terrain);
 }
 
 /** Count lit steps; leaving the light resets the count. Lit long enough is Seen. */

@@ -48,8 +48,8 @@ setupEditorInput(editorCanvas, {
   layout: () => layout,
   press: (column, level) => {
     state = pressEditor(state, column, level);
-    // Anything held while time stops must be pressed again.
-    walkInput.release();
+    // Anything held while time stops must be pressed again. A press the editor ignored (locked) stops nothing.
+    if (state.frozen) walkInput.release();
   },
   drag: (column, level) => {
     state = dragEditor(state, column, level);
@@ -67,7 +67,7 @@ cancelButton.addEventListener("click", cancel);
 commitButton.addEventListener("click", commit);
 
 // Enter and Space that commit must not also press a focused button, so both the press and the release are swallowed.
-const COMMIT_KEYS = new Set(["Enter", "Space"]);
+const COMMIT_KEYS = new Set(["Enter", "NumpadEnter", "Space"]);
 const swallowed = new Set<string>();
 window.addEventListener(
   "keydown",

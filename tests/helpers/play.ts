@@ -8,8 +8,8 @@ const LIMIT_STEPS = 60 * 60;
 /** Walk until the middle reaches `x` (or passes it), stopping early if the room is over. */
 export function walkTo(state: WorldState, x: number): WorldState {
   let s = state;
+  const dir = s.x < x ? 1 : -1;
   for (let i = 0; i < LIMIT_STEPS && s.status === "playing"; i++) {
-    const dir = s.x < x ? 1 : -1;
     if ((dir === 1 && s.x >= x) || (dir === -1 && s.x <= x)) break;
     s = stepWorld(s, { dir });
   }
