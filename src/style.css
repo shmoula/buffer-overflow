@@ -408,7 +408,12 @@ body.computer #cancel {
   color: #08281d;
 }
 
+/* Half filled: the lower half of the box is solid, and the letters flip colour at the same line to stay readable. */
 #result-medal.silver {
-  padding-bottom: 0;
-  border-bottom: 12px solid #d8fabd;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(#d8fabd 50%, #08281d 50%), linear-gradient(#08281d 50%, #d8fabd 50%);
+  background-origin: border-box;
+  -webkit-background-clip: text, border-box;
+  background-clip: text, border-box;
 }

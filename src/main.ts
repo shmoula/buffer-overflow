@@ -210,6 +210,11 @@ const swallowed = new Set<string>();
 window.addEventListener(
   "keydown",
   (e) => {
+    // A key held through the clear must not auto-repeat into the focused results button.
+    if (screen === "results" && e.repeat && COMMIT_KEYS.has(e.code)) {
+      e.preventDefault();
+      return;
+    }
     if (screen !== "room") return;
     if (e.key === "Escape" && state.drawing) {
       e.preventDefault();
