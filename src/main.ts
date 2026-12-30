@@ -2,7 +2,7 @@ import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
 import { setupWalkInput } from "./input";
 import { layoutFor, type Layout } from "./layout";
-import { commitDrawing, drawingNoise } from "./commit";
+import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
 import { drawArrow, drawEditor, drawRoom } from "./render";
@@ -139,7 +139,7 @@ function updateText(): void {
   setText(hintText, def.hint);
   setText(noiseText, `NOISE ${state.noise}`);
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
-  setText(commitNoiseText, state.drawing ? `+${drawingNoise(state)}` : "");
+  setText(commitNoiseText, state.drawing ? `+${previewCommit(state)?.noise ?? 0}` : "");
   const drawing = state.drawing !== null;
   document.body.classList.toggle("drawing", drawing);
   cancelButton.disabled = !drawing;

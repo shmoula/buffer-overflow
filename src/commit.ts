@@ -44,11 +44,6 @@ export function previewCommit(state: WorldState): CommitPreview | null {
   return { noise, source, reach: reachOf(noise) };
 }
 
-/** The noise the drawing would make: 0 without a drawing. */
-export function drawingNoise(state: WorldState): number {
-  return state.drawing ? noiseOf(state.wave, state.drawing.wave) : 0;
-}
-
 /**
  * Apply the whole drawing in one step and restart time. The ground changes at once for the
  * rules; the editor is locked. An unchanged wave is a Cancel: no noise and no lock.
