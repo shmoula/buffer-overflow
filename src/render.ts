@@ -1,6 +1,8 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
-import { roomDef, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
+import { inkUsed, shownWave } from "./editor";
+import type { Layout } from "./layout";
+import { roomDef, tileOfColumn, COLUMN_COUNT, MAX_LEVEL, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
 import { HACKER_HEIGHT, HACKER_WIDTH } from "./walk";
 import { doorOpen, terrainOf, type WorldState } from "./world";
 
@@ -92,6 +94,41 @@ function drawData(ctx: CanvasRenderingContext2D, state: WorldState, tile: number
   rect(ctx, left + u, top + 3.6 * u, 4 * u, 2 * u, DARK); // label
 }
 
+/** A pixel checkerboard of darkest squares: the see-through look. */
+function checkerboard(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, unit: number): void {
+  for (let j = 0; j * unit < h; j++) {
+    for (let i = 0; i * unit < w; i++) {
+      if ((i + j) % 2 !== 0) continue;
+      rect(ctx, x + i * unit, y + j * unit, Math.min(unit, w - i * unit), Math.min(unit, h - j * unit), DARKEST);
+    }
+  }
+}
+
+/** The drawing over the room: added ground as a checkerboard, removed ground as an outline. */
+function drawPreview(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
+  if (!state.drawing) return;
+  const unit = Math.max(2, Math.round(tile / 8));
+  const line = Math.max(2, Math.round(tile / 16));
+  state.drawing.wave.forEach((level, index) => {
+    const old = state.wave[index] ?? 0;
+    if (level === old) return;
+    const left = tileOfColumn(index + 1) * tile;
+    const high = Math.max(level, old);
+    const top = (ROOM_HEIGHT - high) * tile;
+    const height = Math.abs(level - old) * tile;
+    if (level > old) {
+      checkerboard(ctx, left, top, tile, height, unit);
+      return;
+    }
+    // Removed ground shows as air with an outline.
+    rect(ctx, left, top, tile, height, LIGHT);
+    rect(ctx, left, top, tile, line, DARKEST);
+    rect(ctx, left, top + height - line, tile, line, DARKEST);
+    rect(ctx, left, top, line, height, DARKEST);
+    rect(ctx, left + tile - line, top, line, height, DARKEST);
+  });
+}
+
 /** Draw the whole room. `ctx` is already scaled so that one unit is one CSS pixel. */
 export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
   ctx.imageSmoothingEnabled = false;
@@ -107,6 +144,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
     rect(ctx, t * tile, top, tile, edge, LIGHTEST);
   }
 
+  drawPreview(ctx, state, tile);
   drawDoor(ctx, state, tile);
   drawData(ctx, state, tile);
 
@@ -118,6 +156,35 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
     bottom += tile * 14 * seconds * seconds;
   }
   drawHacker(ctx, state, tile, bottom);
+}
+
+/**
+ * Draw the editor: the ink bar, then 16 columns of 8 rows and a thin base strip.
+ * Filled cells are light and empty cells dark. The strip is light when a column is at level 0.
+ */
+export function drawEditor(ctx: CanvasRenderingContext2D, state: WorldState, layout: Layout): void {
+  ctx.imageSmoothingEnabled = false;
+  const shown = shownWave(state);
+  const { column, row, inkBar } = layout;
+  const gridHeight = row * MAX_LEVEL;
+  rect(ctx, 0, 0, layout.editorWidth, layout.editorHeight, DARKEST);
+
+  for (let c = 0; c < COLUMN_COUNT; c++) {
+    const level = shown[c] ?? 0;
+    const left = inkBar + c * column;
+    for (let r = 0; r < MAX_LEVEL; r++) {
+      const filled = MAX_LEVEL - r <= level;
+      rect(ctx, left + 1, r * row + 1, column - 2, row - 2, filled ? LIGHT : DARK);
+    }
+    rect(ctx, left + 1, gridHeight + 2, column - 2, layout.editorHeight - gridHeight - 4, level === 0 ? LIGHT : DARK);
+  }
+
+  // The ink bar fills from the bottom with the share of the ink used.
+  const ink = roomDef(state.roomNumber).ink;
+  const barWidth = inkBar - 12;
+  rect(ctx, 4, 0, barWidth, gridHeight, DARK);
+  const filledHeight = Math.round((gridHeight * Math.min(inkUsed(shown), ink)) / ink);
+  rect(ctx, 4, gridHeight - filledHeight, barWidth, filledHeight, LIGHTEST);
 }
 
 /**
