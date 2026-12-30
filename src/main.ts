@@ -204,6 +204,8 @@ let failureShown: HexPicture | null = null;
 function paintFailPicture(): void {
   if (!failureShown || !failPictureContext) return;
   failPictureContext.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  // Empty columns are transparent, so the last picture must not show through.
+  failPictureContext.clearRect(0, 0, layout.roomWidth, layout.roomHeight);
   drawHexPicture(failPictureContext, failureShown, layout.tile);
 }
 
