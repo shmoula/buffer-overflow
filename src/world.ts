@@ -12,6 +12,8 @@ import { isOverHole, settle, walk } from "./walk";
 export const STEP = 1 / 60;
 /** How long the room stays on screen after Fell before it restarts. */
 export const FAIL_SECONDS = 1.2;
+/** Steps over which the drawn columns move to their new level after a commit (0.2 s). */
+export const CHANGE_TICKS = 12;
 const FAIL_TICKS = Math.round(FAIL_SECONDS / STEP);
 /** Lit steps in a row that make the hacker Seen. */
 const SEEN_TICKS = Math.round(TUNING.seenSeconds / STEP);
@@ -45,6 +47,8 @@ export interface WorldState {
   failTicks: number;
   /** While true a step changes nothing: a drawing exists, or the game is paused. */
   frozen: boolean;
+  /** Only for drawing: the wave before the last commit, while its columns glide to the new levels. */
+  change: { from: readonly number[]; ticks: number } | null;
   /** The drawing in the editor, or null. While it exists the world is frozen. */
   drawing: Drawing | null;
   /** Seconds handed to `advance` that did not yet make a whole step. */
@@ -73,6 +77,7 @@ export function startRoom(roomNumber: number): WorldState {
     status: "playing",
     failTicks: 0,
     frozen: false,
+    change: null,
     drawing: null,
     leftover: 0,
   };
@@ -101,6 +106,11 @@ export function replaceWave(state: WorldState, wave: readonly number[]): WorldSt
   return { ...next, x: settle(terrainOf(next), state.x) };
 }
 
+function nextChange(change: WorldState["change"]): WorldState["change"] {
+  if (!change || change.ticks + 1 >= CHANGE_TICKS) return null;
+  return { ...change, ticks: change.ticks + 1 };
+}
+
 /** One fixed step of 1/60 s. */
 export function stepWorld(state: WorldState, input: WorldInput): WorldState {
   if (state.frozen || state.status === "cleared") return state;
@@ -120,16 +130,18 @@ export function stepWorld(state: WorldState, input: WorldInput): WorldState {
     walking: input.dir !== 0 && x !== state.x,
     facing: input.dir === 0 ? state.facing : input.dir,
     ticks: state.ticks + 1,
+    lock: state.lock - STEP < EPSILON ? 0 : state.lock - STEP,
+    change: nextChange(state.change),
   };
 
   if (isOverHole(terrain, x)) return { ...next, walking: false, status: "fell", failTicks: 0 };
 
   if (def.dataTile === null) {
-    return x >= def.doorTile ? { ...next, walking: false, status: "cleared" } : lightStep(next, terrain);
+    return x >= def.doorTile ? { ...next, walking: false, change: null, status: "cleared" } : lightStep(next, terrain);
   }
   // Room 6: the data first, then the door.
   if (!state.dataTaken) return lightStep(x >= def.dataTile ? { ...next, dataTaken: true } : next, terrain);
-  return x < def.doorTile + 1 ? { ...next, walking: false, status: "cleared" } : lightStep(next, terrain);
+  return x < def.doorTile + 1 ? { ...next, walking: false, change: null, status: "cleared" } : lightStep(next, terrain);
 }
 
 /** Count lit steps; leaving the light resets the count. Lit long enough is Seen. */

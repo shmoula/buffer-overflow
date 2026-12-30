@@ -2,6 +2,7 @@ import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
 import { setupWalkInput } from "./input";
 import { layoutFor, type Layout } from "./layout";
+import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
 import { drawArrow, drawEditor, drawRoom } from "./render";
@@ -28,7 +29,9 @@ const editorCanvas = element<HTMLCanvasElement>("#editor");
 const editorContext = editorCanvas.getContext("2d");
 if (!editorContext) throw new Error("This browser can't draw the game");
 const inkText = element("#ink-text");
+const commitNoiseText = element("#commit-noise");
 const cancelButton = element<HTMLButtonElement>("#cancel");
+const commitButton = element<HTMLButtonElement>("#commit");
 
 const walkInput = setupWalkInput(walkLeft, walkRight);
 let state: WorldState = startRoom(parseRoomParam(window.location.search) ?? 1);
@@ -45,8 +48,8 @@ setupEditorInput(editorCanvas, {
   layout: () => layout,
   press: (column, level) => {
     state = pressEditor(state, column, level);
-    // Anything held while time stops must be pressed again.
-    walkInput.release();
+    // Anything held while time stops must be pressed again. A press the editor ignored (locked) stops nothing.
+    if (state.frozen) walkInput.release();
   },
   drag: (column, level) => {
     state = dragEditor(state, column, level);
@@ -55,13 +58,41 @@ setupEditorInput(editorCanvas, {
     state = releaseEditor(state);
   },
 });
+function commit(): void {
+  state = commitDrawing(state);
+  walkInput.release();
+}
+
 cancelButton.addEventListener("click", cancel);
-window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && state.drawing) {
+commitButton.addEventListener("click", commit);
+
+// Enter and Space that commit must not also press a focused button, so both the press and the release are swallowed.
+const COMMIT_KEYS = new Set(["Enter", "NumpadEnter", "Space"]);
+const swallowed = new Set<string>();
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (e.key === "Escape" && state.drawing) {
+      e.preventDefault();
+      cancel();
+      return;
+    }
+    if (!COMMIT_KEYS.has(e.code) || !state.drawing || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    cancel();
-  }
-});
+    swallowed.add(e.code);
+    // Held keys repeat: commit exactly once.
+    if (!e.repeat) commit();
+  },
+  true,
+);
+window.addEventListener(
+  "keyup",
+  (e) => {
+    if (!swallowed.delete(e.code)) return;
+    e.preventDefault();
+  },
+  true,
+);
 
 function px(value: number): string {
   return `${value}px`;
@@ -108,9 +139,11 @@ function updateText(): void {
   setText(hintText, def.hint);
   setText(noiseText, `NOISE ${state.noise}`);
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
+  setText(commitNoiseText, state.drawing ? `+${previewCommit(state)?.noise ?? 0}` : "");
   const drawing = state.drawing !== null;
   document.body.classList.toggle("drawing", drawing);
   cancelButton.disabled = !drawing;
+  commitButton.disabled = !drawing;
 }
 
 let lastTime = performance.now();
