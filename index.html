@@ -10,7 +10,24 @@
     <title>Buffer Overflow</title>
   </head>
   <body>
-    <main id="app">
+    <section id="title" class="screen" hidden>
+      <h1><span>BUFFER</span><span>OVERFLOW</span></h1>
+      <p class="tagline"><span>DRAW SOUND.</span><span>WALK ON IT.</span><span>STAY QUIET.</span></p>
+      <div class="menu">
+        <button id="play" class="text-button" type="button" aria-label="Play">PLAY</button>
+        <button id="open-rooms" class="text-button" type="button" aria-label="Rooms">ROOMS</button>
+        <button class="sound-button icon-button" type="button" aria-label="Sound" aria-pressed="true"><canvas width="16" height="16"></canvas></button>
+      </div>
+    </section>
+    <section id="rooms" class="screen" hidden>
+      <h2>ROOMS</h2>
+      <div id="cards"></div>
+      <div class="menu">
+        <button id="back" class="text-button" type="button" aria-label="Back">BACK</button>
+        <button class="sound-button icon-button" type="button" aria-label="Sound" aria-pressed="true"><canvas width="16" height="16"></canvas></button>
+      </div>
+    </section>
+    <main id="app" hidden>
       <header id="topbar">
         <span id="room-title"></span>
         <span id="noise">NOISE 0</span>
