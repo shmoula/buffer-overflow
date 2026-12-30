@@ -129,7 +129,7 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
   const bob = listener ? Math.round(Math.sin(state.ticks / 15)) * u : 0;
   const cx = drone.x * tile;
   const cy = (ROOM_HEIGHT - DRONE_LEVEL) * tile + bob;
-  // Triangle, apex up: 8 rows, widening by 2 units a row.
+  // Triangle, apex up: 8 rows, widening by 1.2 units a row.
   for (let r = 0; r < 8; r++) {
     const w = (r + 1) * 1.2 * u;
     rect(ctx, cx - w / 2, cy - 5 * u + r * u, w, u, DARKEST);
@@ -138,8 +138,8 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
   rect(ctx, cx - 0.5 * u, cy, u, u, DARKEST); // pupil
   if (listener) {
     for (const side of [-1, 1]) {
-      rect(ctx, cx + side * 1.5 * u - 0.5 * u, cy - 7 * u, u, 2 * u, DARKEST);
-      rect(ctx, cx + side * 2.5 * u - 0.5 * u, cy - 8 * u, u, u, DARKEST);
+      rect(ctx, cx + side * 1.5 * u - 0.5 * u, cy - 6 * u, u, 3 * u, DARKEST); // stem, joined to the body
+      rect(ctx, cx + side * 2 * u - 0.5 * u, cy - 7 * u, u, u, DARKEST); // tip
     }
   }
   if (state.litTicks > 0) {

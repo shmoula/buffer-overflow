@@ -53,6 +53,11 @@ describe("the cone", () => {
     expect(isHeadLit(flat(), RIGHT_DRONE, 3.5)).toBe(false);
     expect(isHeadLit(flat(), RIGHT_DRONE, 6)).toBe(false);
   });
+
+  test("a point at or above the drone's level is dark", () => {
+    expect(isLit(flat(), LEFT_DRONE, { x: 12, y: 10 })).toBe(false);
+    expect(isLit(flat(), LEFT_DRONE, { x: 12, y: 11 })).toBe(false);
+  });
 });
 
 describe("shadows", () => {
