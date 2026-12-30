@@ -23,10 +23,13 @@
           <button id="walk-right" type="button" aria-label="Walk right"><canvas width="16" height="16"></canvas></button>
         </div>
         <div id="editor-space">
-          <p id="ink-text">INK 0/0</p>
+          <p id="ink-line"><span id="ink-text">INK 0/0</span> <span id="commit-noise"></span></p>
           <canvas id="editor" aria-label="The editor: drag to draw a new wave"></canvas>
         </div>
-        <button id="cancel" type="button" aria-label="Cancel the drawing" disabled>CANCEL</button>
+        <div id="actions">
+          <button id="commit" type="button" aria-label="Commit the drawing" disabled>COMMIT</button>
+          <button id="cancel" type="button" aria-label="Cancel the drawing" disabled>CANCEL</button>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
