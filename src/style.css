@@ -321,9 +321,9 @@ body.computer #cards {
 }
 
 .card .medal.silver {
-  /* Half filled: a thick frame, between the filled gold and the thin outline of bronze. */
-  box-shadow: inset 0 0 0 4px #d8fabd;
-  padding: 6px 10px;
+  /* Half filled: the lower half of the box is solid, between filled gold and outlined bronze. */
+  padding-bottom: 0;
+  border-bottom: 10px solid #d8fabd;
 }
 
 .card.locked {
