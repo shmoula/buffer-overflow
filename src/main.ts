@@ -123,7 +123,11 @@ element("#play").addEventListener("click", () => {
   else openRoom(target);
 });
 element("#open-rooms").addEventListener("click", () => show("rooms"));
-element("#back").addEventListener("click", () => show("title"));
+element("#back").addEventListener("click", () => {
+  show("title");
+  // BACK is now hidden and lost focus, so keyboard users would lose their place.
+  element<HTMLButtonElement>("#play").focus();
+});
 let layout: Layout = layoutFor(window.innerWidth, window.innerHeight);
 let pixelScale = 1;
 let editorScale = 1;
