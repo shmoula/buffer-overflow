@@ -269,3 +269,24 @@ export function drawArrow(canvas: HTMLCanvasElement, direction: -1 | 1, keyCap: 
     ctx.fillRect(x, Math.round(midY - height / 2), 1, height);
   }
 }
+
+/** The speaker symbol on a 16 × 16 canvas, with a cross when the sound is off. */
+export function drawSpeaker(canvas: HTMLCanvasElement, on: boolean): void {
+  canvas.width = ARROW_SIZE;
+  canvas.height = ARROW_SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, ARROW_SIZE, ARROW_SIZE);
+  ctx.fillStyle = LIGHTEST;
+  ctx.fillRect(2, 6, 3, 4);
+  for (let i = 0; i < 4; i++) ctx.fillRect(5 + i, 6 - i, 1, 4 + i * 2);
+  if (on) {
+    ctx.fillRect(11, 6, 1, 4);
+    ctx.fillRect(13, 4, 1, 8);
+  } else {
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(11 + i, 6 + i, 1, 1);
+      ctx.fillRect(11 + i, 9 - i, 1, 1);
+    }
+  }
+}

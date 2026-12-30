@@ -4,8 +4,11 @@ import { setupWalkInput } from "./input";
 import { layoutFor, type Layout } from "./layout";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
-import { drawArrow, drawEditor, drawRoom } from "./render";
-import { roomDef, parseRoomParam } from "./room";
+import { drawArrow, drawEditor, drawRoom, drawSpeaker } from "./render";
+import { roomDef } from "./room";
+import type { Progress } from "./progress";
+import { loadProgress, saveProgress, type SaveStorage } from "./save";
+import { openingScreen, playDestination, roomCards } from "./screens";
 import { canvasSize } from "./viewport";
 import { advance, startRoom, type WorldState } from "./world";
 
@@ -31,7 +34,93 @@ const inkText = element("#ink-text");
 const cancelButton = element<HTMLButtonElement>("#cancel");
 
 const walkInput = setupWalkInput(walkLeft, walkRight);
-let state: WorldState = startRoom(parseRoomParam(window.location.search) ?? 1);
+
+function storage(): SaveStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+const opening = openingScreen(window.location.search, loadProgress(storage()));
+let progress: Progress = opening.progress;
+if (opening.screen !== "title") saveProgress(storage(), progress);
+
+type Screen = "title" | "rooms" | "room";
+let screen: Screen = "title";
+let state: WorldState = startRoom(typeof opening.screen === "number" ? opening.screen : 1);
+const titleScreen = element("#title");
+const roomsScreen = element("#rooms");
+const gameScreen = element("#app");
+const cardsBox = element("#cards");
+const soundButtons = [...document.querySelectorAll<HTMLButtonElement>(".sound-button")];
+
+function show(next: Screen): void {
+  screen = next;
+  titleScreen.hidden = next !== "title";
+  roomsScreen.hidden = next !== "rooms";
+  gameScreen.hidden = next !== "room";
+  if (next === "rooms") renderCards();
+  if (next === "room") {
+    // Sizes are only known once the room is visible.
+    applyLayout();
+    lastTime = performance.now();
+  }
+  walkInput.release();
+}
+
+function openRoom(room: number): void {
+  state = startRoom(room);
+  show("room");
+}
+
+function renderCards(): void {
+  cardsBox.replaceChildren(
+    ...roomCards(progress).map((card) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = card.open ? "card" : "card locked";
+      button.setAttribute("aria-label", card.label);
+      if (!card.open) button.setAttribute("aria-disabled", "true");
+      const head = document.createElement("span");
+      head.textContent = `${card.number} ${card.name}`;
+      const status = document.createElement("span");
+      status.className = card.medal ? `medal ${card.medal}` : "status";
+      status.textContent = card.status;
+      button.append(head, status);
+      if (card.best) {
+        const best = document.createElement("span");
+        best.textContent = card.best;
+        button.append(best);
+      }
+      if (card.open) button.addEventListener("click", () => openRoom(card.number));
+      return button;
+    }),
+  );
+}
+
+function renderSound(): void {
+  for (const button of soundButtons) {
+    button.setAttribute("aria-pressed", String(!progress.mute));
+    const symbol = button.querySelector("canvas");
+    if (symbol) drawSpeaker(symbol, !progress.mute);
+  }
+}
+
+for (const button of soundButtons) {
+  button.addEventListener("click", () => {
+    progress = { ...progress, mute: !progress.mute };
+    saveProgress(storage(), progress);
+    renderSound();
+  });
+}
+element("#play").addEventListener("click", () => {
+  const target = playDestination(progress);
+  if (target === "rooms") show("rooms");
+  else openRoom(target);
+});
+element("#open-rooms").addEventListener("click", () => show("rooms"));
+element("#back").addEventListener("click", () => show("title"));
 let layout: Layout = layoutFor(window.innerWidth, window.innerHeight);
 let pixelScale = 1;
 let editorScale = 1;
@@ -57,7 +146,7 @@ setupEditorInput(editorCanvas, {
 });
 cancelButton.addEventListener("click", cancel);
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && state.drawing) {
+  if (screen === "room" && e.key === "Escape" && state.drawing) {
     e.preventDefault();
     cancel();
   }
@@ -115,6 +204,11 @@ function updateText(): void {
 
 let lastTime = performance.now();
 function frame(now: number): void {
+  if (screen !== "room") {
+    lastTime = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   // A long gap (a hidden tab, say) must not make the world run ahead.
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
@@ -130,6 +224,8 @@ function frame(now: number): void {
 }
 
 applyLayout();
+renderSound();
+show(typeof opening.screen === "number" ? "room" : "title");
 window.addEventListener("resize", applyLayout);
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());
