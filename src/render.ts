@@ -223,7 +223,7 @@ const PALETTE = [DARKEST, DARK, LIGHT, LIGHTEST] as const;
 /** Draw the failure picture once: one hex digit per tile. Empty columns stay clear so the room shows. */
 export function drawHexPicture(ctx: CanvasRenderingContext2D, picture: HexPicture, tile: number): void {
   ctx.imageSmoothingEnabled = false;
-  ctx.font = `${Math.round(tile * 0.6)}px "Press Start 2P", monospace`;
+  ctx.font = `${Math.max(12, Math.round(tile * 0.6))}px "Press Start 2P", monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   picture.forEach((column, c) => {
