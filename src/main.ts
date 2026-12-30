@@ -5,8 +5,9 @@ import { layoutFor, type Layout } from "./layout";
 import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
-import { drawArrow, drawEditor, drawRoom, drawSpeaker } from "./render";
-import { roomDef } from "./room";
+import { failureLabel, hexPicture, type HexPicture } from "./failure";
+import { drawArrow, drawEditor, drawHexPicture, drawRoom, drawSpeaker } from "./render";
+import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
 import { playTarget, recordClear, type Progress } from "./progress";
 import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
@@ -36,6 +37,11 @@ const inkText = element("#ink-text");
 const commitNoiseText = element("#commit-noise");
 const cancelButton = element<HTMLButtonElement>("#cancel");
 const commitButton = element<HTMLButtonElement>("#commit");
+
+const failedScreen = element("#failed");
+const failPicture = element<HTMLCanvasElement>("#fail-picture");
+const failPictureContext = failPicture.getContext("2d");
+const failReason = element("#fail-reason");
 
 const walkInput = setupWalkInput(walkLeft, walkRight);
 
@@ -231,6 +237,32 @@ function px(value: number): string {
   return `${value}px`;
 }
 
+/** The picture is made once, when the failure screen opens, and only repainted if the window resizes. */
+let failureShown: HexPicture | null = null;
+
+function paintFailPicture(): void {
+  if (!failureShown || !failPictureContext) return;
+  failPictureContext.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  // Empty columns are transparent, so the last picture must not show through.
+  failPictureContext.clearRect(0, 0, layout.roomWidth, layout.roomHeight);
+  drawHexPicture(failPictureContext, failureShown, layout.tile);
+}
+
+function updateFailure(): void {
+  if (state.status !== "fell" && state.status !== "seen") {
+    if (failureShown) {
+      failureShown = null;
+      failedScreen.hidden = true;
+    }
+    return;
+  }
+  if (failureShown) return;
+  failureShown = hexPicture(ROOM_WIDTH, ROOM_HEIGHT, Math.random);
+  setText(failReason, failureLabel(state.status));
+  failedScreen.hidden = false;
+  paintFailPicture();
+}
+
 function applyLayout(): void {
   layout = layoutFor(window.innerWidth, window.innerHeight);
   const style = document.documentElement.style;
@@ -249,6 +281,9 @@ function applyLayout(): void {
   pixelScale = size.scale;
   roomCanvas.width = size.width;
   roomCanvas.height = size.height;
+  failPicture.width = size.width;
+  failPicture.height = size.height;
+  paintFailPicture();
 
   const editorPixels = canvasSize({ width: layout.editorWidth, height: layout.editorHeight }, Math.round(window.devicePixelRatio));
   editorScale = editorPixels.scale;
@@ -298,6 +333,7 @@ function frame(now: number): void {
     return;
   }
   updateText();
+  updateFailure();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (roomContext) drawRoom(roomContext, state, layout.tile);
   editorContext?.setTransform(editorScale, 0, 0, editorScale, 0, 0);
