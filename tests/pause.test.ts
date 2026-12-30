@@ -49,6 +49,11 @@ describe("pausing", () => {
     expect(advance(resumed, 1, RIGHT).x).toBe(d.x);
   });
 
+  test("a drag still going when the game pauses does not change the drawing", () => {
+    const paused = pauseGame(drawing());
+    expect(dragEditor(paused, 12, 5)).toBe(paused);
+  });
+
   test("a paused drawing cannot be committed", () => {
     const paused = pauseGame(drawing());
     expect(commitDrawing(paused)).toBe(paused);
