@@ -163,24 +163,21 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
 function drawQuestion(ctx: CanvasRenderingContext2D, cx: number, top: number, u: number, solid: boolean): void {
   const rows = ["01110", "10001", "00001", "00110", "00100", "00000", "00100"];
   const left = cx - 2.5 * u;
-  const cells = new Set<string>();
-  rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "1" && cells.add(`${c},${r}`)));
-  for (const key of cells) {
-    const [c, r] = key.split(",").map(Number) as [number, number];
+  const on = (c: number, r: number): boolean => rows[r]?.[c] === "1";
+  const cells: [number, number][] = [];
+  rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "1" && cells.push([c, r])));
+  for (const [c, r] of cells) {
     if (solid) {
       rect(ctx, left + c * u, top + r * u, u, u, DARKEST);
       continue;
     }
     // Hollow: a lightest-filled glyph with a darkest outline around it.
     for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-      if (!cells.has(`${c + dc},${r + dr}`)) rect(ctx, left + (c + dc * 0.5) * u, top + (r + dr * 0.5) * u, u, u, DARKEST);
+      if (!on(c + dc, r + dr)) rect(ctx, left + (c + dc * 0.5) * u, top + (r + dr * 0.5) * u, u, u, DARKEST);
     }
   }
   if (!solid) {
-    for (const key of cells) {
-      const [c, r] = key.split(",").map(Number) as [number, number];
-      rect(ctx, left + c * u, top + r * u, u, u, LIGHTEST);
-    }
+    for (const [c, r] of cells) rect(ctx, left + c * u, top + r * u, u, u, LIGHTEST);
   }
 }
 
