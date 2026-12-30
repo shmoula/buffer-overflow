@@ -114,9 +114,9 @@ function steps(state: WorldState, n: number, dir: -1 | 0 | 1 = 0): WorldState {
 
 describe("drones in the rooms", () => {
   test("hover at their post, facing the way the room says", () => {
-    expect(startRoom(5).drone).toEqual({ x: 18, facing: -1 });
-    expect(startRoom(3).drone).toEqual({ x: 14, facing: -1 });
-    expect(startRoom(6).drone).toEqual({ x: 15, facing: -1 });
+    expect(startRoom(5).drone).toMatchObject({ x: 18, facing: -1 });
+    expect(startRoom(3).drone).toMatchObject({ x: 14, facing: -1 });
+    expect(startRoom(6).drone).toMatchObject({ x: 15, facing: -1 });
     expect(startRoom(1).drone).toBeNull();
     expect(roomDef(5).drone?.kind).toBe("sentry");
   });

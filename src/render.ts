@@ -1,6 +1,7 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
 import { animatedWave, previewCommit } from "./commit";
+import { hearsCommit } from "./drone";
 import { inkUsed, shownWave } from "./editor";
 import { DRONE_LEVEL, isLit } from "./light";
 import type { Layout } from "./layout";
@@ -125,6 +126,7 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
   if (!drone) return;
   const def = roomDef(state.roomNumber).drone;
   const listener = def?.kind === "listener";
+  // Hearing is the drone's own rule, so the preview can't disagree with a real commit.
   const u = tile / 10;
   // Only the picture bobs: a listener moves by up to one pixel-unit, a sentry is perfectly still.
   const bob = listener ? Math.round(Math.sin(state.ticks / 15)) * u : 0;
@@ -143,12 +145,43 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
       rect(ctx, cx + side * 2 * u - 0.5 * u, cy - 7 * u, u, u, DARKEST); // tip
     }
   }
+  const by = cy - 17 * u;
   if (state.litTicks > 0) {
     // "!" above the drone from the first moment the head is lit.
     const bx = cx - u;
-    const by = cy - 17 * u;
     rect(ctx, bx, by, 2 * u, 5 * u, DARKEST);
     rect(ctx, bx, by + 6 * u, 2 * u, 2 * u, DARKEST);
+  } else if (drone.mode === "heard") {
+    drawQuestion(ctx, cx, by, u, true);
+  } else if (listener) {
+    // While drawing: a hollow "?" when this drawing would be heard.
+    const preview = previewCommit(state);
+    if (preview && hearsCommit(drone, preview.source, preview.reach)) drawQuestion(ctx, cx, by, u, false);
+  }
+}
+
+/** "?" on a 5 × 8 grid of units, centred on `cx`. Solid when heard, an outline when only predicted. */
+function drawQuestion(ctx: CanvasRenderingContext2D, cx: number, top: number, u: number, solid: boolean): void {
+  const rows = ["01110", "10001", "00001", "00110", "00100", "00000", "00100"];
+  const left = cx - 2.5 * u;
+  const cells = new Set<string>();
+  rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "1" && cells.add(`${c},${r}`)));
+  for (const key of cells) {
+    const [c, r] = key.split(",").map(Number) as [number, number];
+    if (solid) {
+      rect(ctx, left + c * u, top + r * u, u, u, DARKEST);
+      continue;
+    }
+    // Hollow: a lightest-filled glyph with a darkest outline around it.
+    for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      if (!cells.has(`${c + dc},${r + dr}`)) rect(ctx, left + (c + dc * 0.5) * u, top + (r + dr * 0.5) * u, u, u, DARKEST);
+    }
+  }
+  if (!solid) {
+    for (const key of cells) {
+      const [c, r] = key.split(",").map(Number) as [number, number];
+      rect(ctx, left + c * u, top + r * u, u, u, LIGHTEST);
+    }
   }
 }
 
