@@ -286,7 +286,7 @@ if (restartSymbol) drawRestart(restartSymbol);
 function syncPaused(): void {
   const wasHidden = pausedScreen.hidden;
   pausedScreen.hidden = !state.paused;
-  (gameScreen as HTMLElement & { inert: boolean }).inert = state.paused;
+  gameScreen.inert = state.paused;
   if (wasHidden && state.paused) resumeButton.focus();
   if (!wasHidden && !state.paused) (document.activeElement as HTMLElement | null)?.blur();
 }
