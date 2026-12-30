@@ -1,6 +1,7 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
 import { inkUsed, shownWave } from "./editor";
+import { DRONE_LEVEL, isLit } from "./light";
 import type { Layout } from "./layout";
 import { roomDef, tileOfColumn, COLUMN_COUNT, MAX_LEVEL, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
 import { HACKER_HEIGHT, HACKER_WIDTH } from "./walk";
@@ -94,6 +95,62 @@ function drawData(ctx: CanvasRenderingContext2D, state: WorldState, tile: number
   rect(ctx, left + u, top + 3.6 * u, 4 * u, 2 * u, DARK); // label
 }
 
+/**
+ * The light cone: a lightest checkerboard from the drone to the bottom of the room.
+ * Each square asks the light rule about its middle, so the picture is the rule.
+ * Drawn before the ground, which covers the part below it.
+ */
+function drawLight(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
+  const drone = state.drone;
+  if (!drone) return;
+  const terrain = terrainOf(state);
+  const unit = Math.max(2, Math.round(tile / 8));
+  const top = (ROOM_HEIGHT - DRONE_LEVEL) * tile;
+  const columns = Math.ceil((ROOM_WIDTH * tile) / unit);
+  const rows = Math.ceil((ROOM_HEIGHT * tile - top) / unit);
+  for (let j = 0; j < rows; j++) {
+    const y = ROOM_HEIGHT - (top + (j + 0.5) * unit) / tile;
+    for (let i = 0; i < columns; i++) {
+      if ((i + j) % 2 !== 0) continue;
+      const x = ((i + 0.5) * unit) / tile;
+      if (isLit(terrain, drone, { x, y })) rect(ctx, i * unit, top + j * unit, unit, unit, LIGHTEST);
+    }
+  }
+}
+
+/** A listener is a triangle with one eye and two antennae; a sentry is the same without antennae. */
+function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
+  const drone = state.drone;
+  if (!drone) return;
+  const def = roomDef(state.roomNumber).drone;
+  const listener = def?.kind === "listener";
+  const u = tile / 10;
+  // Only the picture bobs: a listener moves by up to one pixel-unit, a sentry is perfectly still.
+  const bob = listener ? Math.round(Math.sin(state.ticks / 15)) * u : 0;
+  const cx = drone.x * tile;
+  const cy = (ROOM_HEIGHT - DRONE_LEVEL) * tile + bob;
+  // Triangle, apex up: 8 rows, widening by 2 units a row.
+  for (let r = 0; r < 8; r++) {
+    const w = (r + 1) * 1.2 * u;
+    rect(ctx, cx - w / 2, cy - 5 * u + r * u, w, u, DARKEST);
+  }
+  rect(ctx, cx - u, cy - 0.5 * u, 2 * u, 2 * u, LIGHTEST); // eye
+  rect(ctx, cx - 0.5 * u, cy, u, u, DARKEST); // pupil
+  if (listener) {
+    for (const side of [-1, 1]) {
+      rect(ctx, cx + side * 1.5 * u - 0.5 * u, cy - 7 * u, u, 2 * u, DARKEST);
+      rect(ctx, cx + side * 2.5 * u - 0.5 * u, cy - 8 * u, u, u, DARKEST);
+    }
+  }
+  if (state.litTicks > 0) {
+    // "!" above the drone from the first moment the head is lit.
+    const bx = cx - u;
+    const by = cy - 17 * u;
+    rect(ctx, bx, by, 2 * u, 5 * u, DARKEST);
+    rect(ctx, bx, by + 6 * u, 2 * u, 2 * u, DARKEST);
+  }
+}
+
 /** A pixel checkerboard of darkest squares: the see-through look. */
 function checkerboard(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, unit: number): void {
   for (let j = 0; j * unit < h; j++) {
@@ -135,6 +192,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
   rect(ctx, 0, 0, ROOM_WIDTH * tile, ROOM_HEIGHT * tile, LIGHT);
 
   const terrain = terrainOf(state);
+  drawLight(ctx, state, tile);
   const edge = Math.max(2, Math.round(tile / 8));
   for (let t = 0; t < ROOM_WIDTH; t++) {
     const level = levelAt(terrain, t);
@@ -156,6 +214,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
     bottom += tile * 14 * seconds * seconds;
   }
   drawHacker(ctx, state, tile, bottom);
+  drawDrone(ctx, state, tile);
 }
 
 /**
