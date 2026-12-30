@@ -2,7 +2,9 @@ import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
 import { setupWalkInput } from "./input";
 import { layoutFor, type Layout } from "./layout";
-import { drawArrow, drawRoom } from "./render";
+import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
+import { setupEditorInput } from "./editor-input";
+import { drawArrow, drawEditor, drawRoom } from "./render";
 import { roomDef, parseRoomParam } from "./room";
 import { canvasSize } from "./viewport";
 import { advance, startRoom, type WorldState } from "./world";
@@ -22,10 +24,44 @@ const hintText = element("#hint");
 const walkLeft = element<HTMLButtonElement>("#walk-left");
 const walkRight = element<HTMLButtonElement>("#walk-right");
 
+const editorCanvas = element<HTMLCanvasElement>("#editor");
+const editorContext = editorCanvas.getContext("2d");
+if (!editorContext) throw new Error("This browser can't draw the game");
+const inkText = element("#ink-text");
+const cancelButton = element<HTMLButtonElement>("#cancel");
+
 const walkInput = setupWalkInput(walkLeft, walkRight);
 let state: WorldState = startRoom(parseRoomParam(window.location.search) ?? 1);
 let layout: Layout = layoutFor(window.innerWidth, window.innerHeight);
 let pixelScale = 1;
+let editorScale = 1;
+
+function cancel(): void {
+  state = cancelDrawing(state);
+  walkInput.release();
+}
+
+setupEditorInput(editorCanvas, {
+  layout: () => layout,
+  press: (column, level) => {
+    state = pressEditor(state, column, level);
+    // Anything held while time stops must be pressed again.
+    walkInput.release();
+  },
+  drag: (column, level) => {
+    state = dragEditor(state, column, level);
+  },
+  release: () => {
+    state = releaseEditor(state);
+  },
+});
+cancelButton.addEventListener("click", cancel);
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.drawing) {
+    e.preventDefault();
+    cancel();
+  }
+});
 
 function px(value: number): string {
   return `${value}px`;
@@ -50,6 +86,11 @@ function applyLayout(): void {
   roomCanvas.width = size.width;
   roomCanvas.height = size.height;
 
+  const editorPixels = canvasSize({ width: layout.editorWidth, height: layout.editorHeight }, Math.round(window.devicePixelRatio));
+  editorScale = editorPixels.scale;
+  editorCanvas.width = editorPixels.width;
+  editorCanvas.height = editorPixels.height;
+
   const keyCap = layout.mode === "computer";
   const leftArrow = walkLeft.querySelector("canvas");
   const rightArrow = walkRight.querySelector("canvas");
@@ -66,6 +107,10 @@ function updateText(): void {
   setText(titleText, `${def.number} ${def.name}`);
   setText(hintText, def.hint);
   setText(noiseText, `NOISE ${state.noise}`);
+  setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
+  const drawing = state.drawing !== null;
+  document.body.classList.toggle("drawing", drawing);
+  if (cancelButton.disabled === drawing) cancelButton.disabled = !drawing;
 }
 
 let lastTime = performance.now();
@@ -73,10 +118,14 @@ function frame(now: number): void {
   // A long gap (a hidden tab, say) must not make the world run ahead.
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
+  // Keys pressed while time is frozen must not walk when it restarts.
+  if (state.frozen) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });
   updateText();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (roomContext) drawRoom(roomContext, state, layout.tile);
+  editorContext?.setTransform(editorScale, 0, 0, editorScale, 0, 0);
+  if (editorContext) drawEditor(editorContext, state, layout);
   requestAnimationFrame(frame);
 }
 

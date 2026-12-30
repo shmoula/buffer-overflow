@@ -2,6 +2,7 @@
  * One fixed step of a whole room: walking, freeze, clear, data and door, and fail.
  * Plain functions: a state goes in, a new state comes out.
  */
+import type { Drawing } from "./editor";
 import { roomDef, roomTerrain, type Facing, type Terrain } from "./room";
 import { isOverHole, settle, walk } from "./walk";
 
@@ -36,6 +37,8 @@ export interface WorldState {
   failTicks: number;
   /** While true a step changes nothing: a drawing exists, or the game is paused. */
   frozen: boolean;
+  /** The drawing in the editor, or null. While it exists the world is frozen. */
+  drawing: Drawing | null;
   /** Seconds handed to `advance` that did not yet make a whole step. */
   leftover: number;
 }
@@ -59,6 +62,7 @@ export function startRoom(roomNumber: number): WorldState {
     status: "playing",
     failTicks: 0,
     frozen: false,
+    drawing: null,
     leftover: 0,
   };
 }
