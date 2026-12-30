@@ -145,17 +145,22 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
     }
   }
   const by = cy - 17 * u;
-  if (state.litTicks > 0) {
+  const lit = state.litTicks > 0;
+  if (lit) {
     // "!" above the drone from the first moment the head is lit.
     const bx = cx - u;
     rect(ctx, bx, by, 2 * u, 5 * u, DARKEST);
     rect(ctx, bx, by + 6 * u, 2 * u, 2 * u, DARKEST);
-  } else if (drone.mode === "heard") {
-    drawQuestion(ctx, cx, by, u, true);
+  }
+  if (drone.mode === "heard") {
+    if (!lit) drawQuestion(ctx, cx, by, u, true);
   } else if (listener) {
     // While drawing: a hollow "?" when this drawing would be heard. Same rule as a real commit.
+    // Above the "!" when both show.
     const preview = previewCommit(state);
-    if (preview && hearsCommit(drone, preview.source, preview.reach)) drawQuestion(ctx, cx, by, u, false);
+    if (preview && hearsCommit(drone, preview.source, preview.reach)) {
+      drawQuestion(ctx, cx, lit ? by - 9 * u : by, u, false);
+    }
   }
 }
 

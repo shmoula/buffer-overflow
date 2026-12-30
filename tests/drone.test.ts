@@ -112,12 +112,21 @@ describe("in the world", () => {
 
   test("the light can catch the hacker in every listener state", () => {
     // A drone at x = 14 facing left lights x 5 to 11 on level 1 ground, so the hacker at 8.5 is lit.
+    // Fly has a far target and Return a post away from the drone, so neither mode ends during the check.
     for (const mode of ["heard", "fly", "look", "return"] as const) {
       const base = startRoom(3);
-      const drone = { ...base.drone!, mode, x: 14, facing: -1 as const, target: 14 };
+      const drone = {
+        ...base.drone!,
+        mode,
+        x: 14,
+        facing: -1 as const,
+        target: 5,
+        post: { x: 10, facing: -1 as const },
+      };
       let t: WorldState = { ...base, x: 8.5, drone };
       for (let i = 0; i < 24 && t.status === "playing"; i++) t = stepWorld(t, { dir: 0 });
       expect(t.status, mode).toBe("seen");
+      expect(t.drone?.mode, mode).toBe(mode);
     }
   });
 });
