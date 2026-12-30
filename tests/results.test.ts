@@ -19,10 +19,10 @@ describe("resultsView", () => {
       best: "BEST 4",
       time: "TIME 0:12",
       target: "GOLD REACHED",
-      next: true,
       gotOut: false,
       total: null,
     });
+    expect(view.buttons.map((b) => b.id)).toEqual(["retry", "next", "rooms"]);
   });
 
   test("best is the lowest so far, not this run", () => {
@@ -45,7 +45,6 @@ describe("resultsView", () => {
 
   test("room 6 has no NEXT and says YOU GOT OUT, without a total until all are cleared", () => {
     const view = resultsView(cleared([null, null, null, null, null, 6]), 6, 6, 30);
-    expect(view.next).toBe(false);
     expect(view.gotOut).toBe(true);
     expect(view.total).toBeNull();
     expect(view.buttons.map((b) => b.id)).toEqual(["retry", "rooms"]);
@@ -65,7 +64,7 @@ describe("resultsView", () => {
     const view = resultsView(cleared([4, 4, 1, 22, 11, 6]), 3, 1, 30);
     expect(view.total).toBeNull();
     expect(view.gotOut).toBe(false);
-    expect(view.next).toBe(true);
+    expect(view.buttons.map((b) => b.id)).toEqual(["retry", "next", "rooms"]);
   });
 });
 

@@ -14,7 +14,6 @@ export interface ResultsView {
   best: string;
   time: string;
   target: string;
-  next: boolean;
   gotOut: boolean;
   /** "TOTAL n / GOLD 48" once every room is cleared, shown after room 6 only. */
   total: string | null;
@@ -35,7 +34,6 @@ export function resultsView(progress: Progress, room: number, noise: number, sec
     best: `BEST ${best}`,
     time: `TIME ${formatTime(seconds)}`,
     target: nextTarget(room, noise),
-    next: !last,
     gotOut: last,
     total: total === null ? null : `TOTAL ${total} / GOLD ${GOLD_TOTAL}`,
     buttons,
