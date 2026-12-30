@@ -65,6 +65,14 @@ describe("dragging", () => {
     expect(levels(t).slice(6, 10)).toEqual([1, 1, 1, 1]);
   });
 
+  test("moving to the next column at another row leaves the column just left as it was", () => {
+    let s = pressEditor(startRoom(1), 7, 1);
+    s = dragEditor(s, 8, 3);
+    expect(levels(s).slice(6, 8)).toEqual([1, 3]);
+    s = dragEditor(s, 7, 2);
+    expect(levels(s).slice(6, 8)).toEqual([2, 3]);
+  });
+
   test("a drag can lower columns, down to level 0", () => {
     const s = pressEditor(startRoom(1), 1, 0);
     expect(levels(s)[0]).toBe(0);

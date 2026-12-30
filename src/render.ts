@@ -1,6 +1,6 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
-import { inkUsed } from "./editor";
+import { inkUsed, shownWave } from "./editor";
 import type { Layout } from "./layout";
 import { roomDef, tileOfColumn, COLUMN_COUNT, MAX_LEVEL, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
 import { HACKER_HEIGHT, HACKER_WIDTH } from "./walk";
@@ -164,7 +164,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
  */
 export function drawEditor(ctx: CanvasRenderingContext2D, state: WorldState, layout: Layout): void {
   ctx.imageSmoothingEnabled = false;
-  const shown = state.drawing ? state.drawing.wave : state.wave;
+  const shown = shownWave(state);
   const { column, row, inkBar } = layout;
   const gridHeight = row * MAX_LEVEL;
   rect(ctx, 0, 0, layout.editorWidth, layout.editorHeight, DARKEST);

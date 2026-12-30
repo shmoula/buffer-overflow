@@ -63,10 +63,11 @@ export function dragEditor(state: WorldState, column: number, level: number): Wo
   if (!drawing) return state;
   const ink = roomDef(state.roomNumber).ink;
   const occupied = occupiedColumn(state.x);
-  const from = drawing.last ?? column;
-  const step = column >= from ? 1 : -1;
+  const step = drawing.last !== null && column < drawing.last ? -1 : 1;
+  // The column the pointer just left keeps what it was given; only the columns after it are filled in.
+  const first = drawing.last === null || drawing.last === column ? column : drawing.last + step;
   let wave = drawing.wave;
-  for (let c = from; c !== column + step; c += step) wave = setColumn(wave, c, level, ink, occupied);
+  for (let c = first; c !== column + step; c += step) wave = setColumn(wave, c, level, ink, occupied);
   return { ...state, drawing: { wave, last: column } };
 }
 
