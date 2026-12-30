@@ -126,7 +126,6 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
   if (!drone) return;
   const def = roomDef(state.roomNumber).drone;
   const listener = def?.kind === "listener";
-  // Hearing is the drone's own rule, so the preview can't disagree with a real commit.
   const u = tile / 10;
   // Only the picture bobs: a listener moves by up to one pixel-unit, a sentry is perfectly still.
   const bob = listener ? Math.round(Math.sin(state.ticks / 15)) * u : 0;
@@ -154,13 +153,13 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
   } else if (drone.mode === "heard") {
     drawQuestion(ctx, cx, by, u, true);
   } else if (listener) {
-    // While drawing: a hollow "?" when this drawing would be heard.
+    // While drawing: a hollow "?" when this drawing would be heard. Same rule as a real commit.
     const preview = previewCommit(state);
     if (preview && hearsCommit(drone, preview.source, preview.reach)) drawQuestion(ctx, cx, by, u, false);
   }
 }
 
-/** "?" on a 5 × 8 grid of units, centred on `cx`. Solid when heard, an outline when only predicted. */
+/** "?" on a 5 × 7 grid of units, centred on `cx`. Solid when heard, an outline when only predicted. */
 function drawQuestion(ctx: CanvasRenderingContext2D, cx: number, top: number, u: number, solid: boolean): void {
   const rows = ["01110", "10001", "00001", "00110", "00100", "00000", "00100"];
   const left = cx - 2.5 * u;

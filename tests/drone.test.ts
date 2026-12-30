@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { hearCommit, hearsCommit, startDrone, stepDrone, type DroneState } from "../src/drone";
+import { pressEditor } from "../src/editor";
+import { startRoom, stepWorld, type WorldState } from "../src/world";
+import { setColumnsAndCommit, waitForLock } from "./helpers/play";
 
 const DT = 1 / 60;
 const listener = () => startDrone({ kind: "listener", x: 14, facing: -1 });
@@ -89,6 +92,33 @@ describe("listener states", () => {
   test("a commit heard at the post's own x flies nowhere and keeps facing", () => {
     const d = run(hearCommit(listener(), 14, 1)!, 0.5 + 0.1);
     expect(d).toMatchObject({ mode: "look", x: 14, facing: -1 });
+  });
+});
+
+describe("in the world", () => {
+  test("a drone stays put while a drawing exists", () => {
+    let s = setColumnsAndCommit(startRoom(3), [[11, 2]]);
+    s = pressEditor(waitForLock(s), 3, 3);
+    expect(s.frozen).toBe(true);
+    const before = s.drone;
+    for (let i = 0; i < 120; i++) s = stepWorld(s, { dir: 0 });
+    expect(s.drone).toEqual(before);
+  });
+
+  test("walls don't block sound: a tall wall between source and listener changes nothing", () => {
+    const s = setColumnsAndCommit(startRoom(3), [[13, 8], [11, 2]]);
+    expect(s.drone?.mode).toBe("heard");
+  });
+
+  test("the light can catch the hacker in every listener state", () => {
+    // A drone at x = 14 facing left lights x 5 to 11 on level 1 ground, so the hacker at 8.5 is lit.
+    for (const mode of ["heard", "fly", "look", "return"] as const) {
+      const base = startRoom(3);
+      const drone = { ...base.drone!, mode, x: 14, facing: -1 as const, target: 14 };
+      let t: WorldState = { ...base, x: 8.5, drone };
+      for (let i = 0; i < 24 && t.status === "playing"; i++) t = stepWorld(t, { dir: 0 });
+      expect(t.status, mode).toBe("seen");
+    }
   });
 });
 
