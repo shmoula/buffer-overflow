@@ -164,7 +164,7 @@ body.computer button canvas {
   flex-direction: column;
 }
 
-#ink-text {
+#ink-line {
   margin: 0;
   height: 20px;
   line-height: 20px;
@@ -178,13 +178,19 @@ body.computer button canvas {
   max-width: 100%;
 }
 
+#actions {
+  order: 2;
+  display: flex;
+  gap: 8px;
+  margin: auto 0 8px;
+}
+
+#commit,
 #cancel {
   width: auto;
   min-width: 48px;
   height: 56px;
   padding: 0 8px;
-  order: 2;
-  margin: 0 0 8px;
 }
 
 button:disabled {
@@ -193,23 +199,25 @@ button:disabled {
   color: #436c40;
 }
 
-/* Phone: CANCEL takes the place of the walk buttons while drawing. */
-body.phone #cancel {
+/* Phone: COMMIT and CANCEL take the place of the walk buttons while drawing. */
+body.phone #actions {
   display: none;
 }
 
-body.phone.drawing #cancel {
+body.phone.drawing #actions {
   display: flex;
-  margin: auto 0 8px;
 }
 
 body.phone.drawing #walk {
   display: none;
 }
 
-body.computer #cancel {
+/* Computer: both sit to the right of the editor, one above the other, dimmed when unusable. */
+body.computer #actions {
   grid-column: 3;
   grid-row: 1;
+  flex-direction: column;
+  align-items: flex-start;
   justify-self: start;
   margin: 28px 0 0 8px;
 }
@@ -330,4 +338,9 @@ body.computer #cards {
   background: #08281d;
   border-color: #436c40;
   color: #436c40;
+}
+
+body.computer #commit,
+body.computer #cancel {
+  min-width: 128px;
 }
