@@ -53,7 +53,7 @@ function setColumn(wave: readonly number[], column: number, wanted: number, ink:
 
 /** Can the editor take a press now? Not while locked, failed or cleared. */
 function canDraw(state: WorldState): boolean {
-  if (state.status !== "playing" || state.lock > 0) return false;
+  if (state.status !== "playing" || state.paused || state.lock > 0) return false;
   return state.drawing !== null || !state.frozen;
 }
 

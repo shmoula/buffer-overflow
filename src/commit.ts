@@ -50,7 +50,7 @@ export function previewCommit(state: WorldState): CommitPreview | null {
  */
 export function commitDrawing(state: WorldState): WorldState {
   const drawing = state.drawing;
-  if (!drawing) return state;
+  if (!drawing || state.paused) return state;
   const noise = noiseOf(state.wave, drawing.wave);
   if (noise === 0) return cancelDrawing(state);
   const changed = replaceWave({ ...state, drawing: null, frozen: false }, drawing.wave);

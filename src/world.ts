@@ -45,8 +45,12 @@ export interface WorldState {
   status: "playing" | "fell" | "seen" | "cleared";
   /** Steps spent in `fell` or `seen`. */
   failTicks: number;
-  /** While true a step changes nothing: a drawing exists, or the game is paused. */
+  /** While true a step changes nothing because a drawing exists. */
   frozen: boolean;
+  /** PAUSED: a step changes nothing, and the editor ignores presses. A drawing is kept. */
+  paused: boolean;
+  /** The player looked away during the failure screen: open PAUSED when the room has restarted. */
+  pauseQueued: boolean;
   /** Only for drawing: the wave before the last commit, while its columns glide to the new levels. */
   change: { from: readonly number[]; ticks: number } | null;
   /** The drawing in the editor, or null. While it exists the world is frozen. */
@@ -77,6 +81,8 @@ export function startRoom(roomNumber: number): WorldState {
     status: "playing",
     failTicks: 0,
     frozen: false,
+    paused: false,
+    pauseQueued: false,
     change: null,
     drawing: null,
     leftover: 0,
@@ -113,11 +119,13 @@ function nextChange(change: WorldState["change"]): WorldState["change"] {
 
 /** One fixed step of 1/60 s. */
 export function stepWorld(state: WorldState, input: WorldInput): WorldState {
-  if (state.frozen || state.status === "cleared") return state;
+  if (state.frozen || state.paused || state.status === "cleared") return state;
 
   if (state.status === "fell" || state.status === "seen") {
     const failTicks = state.failTicks + 1;
-    if (failTicks >= FAIL_TICKS) return { ...startRoom(state.roomNumber), leftover: state.leftover };
+    if (failTicks >= FAIL_TICKS) {
+      return { ...startRoom(state.roomNumber), paused: state.pauseQueued, leftover: state.leftover };
+    }
     return { ...state, failTicks };
   }
 
@@ -154,7 +162,7 @@ function lightStep(state: WorldState, terrain: Terrain): WorldState {
 
 /** Advance by `seconds` of real time, in whole steps of 1/60 s. A frozen world ignores the time. */
 export function advance(state: WorldState, seconds: number, input: WorldInput): WorldState {
-  if (state.frozen) return state;
+  if (state.frozen || state.paused) return state;
   const total = state.leftover + seconds;
   const steps = Math.floor(total / STEP + EPSILON);
   let current: WorldState = { ...state, leftover: Math.max(0, total - steps * STEP) };

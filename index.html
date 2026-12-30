@@ -31,6 +31,10 @@
       <header id="topbar">
         <span id="room-title"></span>
         <span id="noise">NOISE 0</span>
+        <div id="bar-buttons">
+          <button id="pause" class="icon-button" type="button" aria-label="Pause"><canvas width="16" height="16"></canvas></button>
+          <button id="restart" class="icon-button" type="button" aria-label="Restart the room"><canvas width="16" height="16"></canvas></button>
+        </div>
       </header>
       <p id="hint"></p>
       <canvas id="room" aria-label="The room"></canvas>
@@ -49,6 +53,17 @@
         </div>
       </div>
     </main>
+    <section id="paused" class="screen overlay" hidden>
+      <h2>PAUSED</h2>
+      <div class="menu">
+        <button id="resume" class="text-button" type="button" aria-label="Resume">RESUME</button>
+        <button id="paused-restart" class="text-button" type="button" aria-label="Restart the room">RESTART</button>
+        <button id="paused-rooms" class="text-button" type="button" aria-label="Rooms">ROOMS</button>
+      </div>
+    </section>
+    <section id="turn" class="screen overlay" hidden>
+      <h2>TURN YOUR PHONE</h2>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

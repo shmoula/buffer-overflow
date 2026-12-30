@@ -5,7 +5,8 @@ import { layoutFor, type Layout } from "./layout";
 import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
-import { drawArrow, drawEditor, drawRoom, drawSpeaker } from "./render";
+import { drawArrow, drawEditor, drawPause, drawRestart, drawRoom, drawSpeaker } from "./render";
+import { isSideways, pauseGame, pauseOnLeave, restartRoom, resumeGame } from "./pause";
 import { roomDef } from "./room";
 import { playTarget, type Progress } from "./progress";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
@@ -55,6 +56,9 @@ let state: WorldState = startRoom(typeof opening.screen === "number" ? opening.s
 const titleScreen = element("#title");
 const roomsScreen = element("#rooms");
 const gameScreen = element("#app");
+const pausedScreen = element("#paused");
+const turnScreen = element("#turn");
+const resumeButton = element<HTMLButtonElement>("#resume");
 const cardsBox = element("#cards");
 const soundButtons = [...document.querySelectorAll<HTMLButtonElement>(".sound-button")];
 
@@ -63,6 +67,7 @@ function show(next: Screen): void {
   titleScreen.hidden = next !== "title";
   roomsScreen.hidden = next !== "rooms";
   gameScreen.hidden = next !== "room";
+  if (next !== "room") pausedScreen.hidden = true;
   if (next === "rooms") renderCards();
   if (next === "room") {
     // Sizes are only known once the room is visible.
@@ -159,18 +164,67 @@ function commit(): void {
 cancelButton.addEventListener("click", cancel);
 commitButton.addEventListener("click", commit);
 
+function pause(): void {
+  state = pauseGame(state);
+  walkInput.release();
+}
+function resume(): void {
+  state = resumeGame(state);
+  lastTime = performance.now();
+}
+function restart(): void {
+  state = restartRoom(state);
+  walkInput.release();
+}
+element("#pause").addEventListener("click", pause);
+element("#restart").addEventListener("click", restart);
+resumeButton.addEventListener("click", resume);
+element("#paused-restart").addEventListener("click", restart);
+element("#paused-rooms").addEventListener("click", () => show("rooms"));
+
+/** The player looked away: only a room being played pauses. It never resumes by itself. */
+function leave(): void {
+  if (screen !== "room") return;
+  state = pauseOnLeave(state);
+  walkInput.release();
+}
+window.addEventListener("blur", leave);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) leave();
+});
+
+let sideways = false;
+function checkSideways(): void {
+  const touch = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
+  const now = isSideways({ width: window.innerWidth, height: window.innerHeight, touch });
+  if (now === sideways) return;
+  sideways = now;
+  turnScreen.hidden = !now;
+  // Turning it back leaves PAUSED (if a room was being played) or the screen the player was on.
+  if (now) leave();
+}
+window.addEventListener("resize", checkSideways);
+window.addEventListener("orientationchange", checkSideways);
+
 // Enter and Space that commit must not also press a focused button, so both the press and the release are swallowed.
 const COMMIT_KEYS = new Set(["Enter", "NumpadEnter", "Space"]);
 const swallowed = new Set<string>();
 window.addEventListener(
   "keydown",
   (e) => {
-    if (screen !== "room") return;
-    if (e.key === "Escape" && state.drawing) {
-      e.preventDefault();
-      cancel();
-      return;
+    if (screen !== "room" || sideways) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === "KeyP" || e.code === "Escape" || e.code === "KeyR") {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.code === "KeyR") restart();
+        else if (state.paused) resume();
+        else if (e.code === "Escape" && state.drawing) cancel();
+        else pause();
+        return;
+      }
     }
+    if (state.paused) return;
     if (!COMMIT_KEYS.has(e.code) || !state.drawing || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     swallowed.add(e.code);
@@ -223,6 +277,20 @@ function applyLayout(): void {
   if (rightArrow) drawArrow(rightArrow, 1, keyCap);
 }
 
+const pauseSymbol = element("#pause").querySelector("canvas");
+const restartSymbol = element("#restart").querySelector("canvas");
+if (pauseSymbol) drawPause(pauseSymbol);
+if (restartSymbol) drawRestart(restartSymbol);
+
+/** Show PAUSED while the world is paused, and keep the room underneath out of reach. */
+function syncPaused(): void {
+  const wasHidden = pausedScreen.hidden;
+  pausedScreen.hidden = !state.paused;
+  (gameScreen as HTMLElement & { inert: boolean }).inert = state.paused;
+  if (wasHidden && state.paused) resumeButton.focus();
+  if (!wasHidden && !state.paused) (document.activeElement as HTMLElement | null)?.blur();
+}
+
 function setText(target: HTMLElement, text: string): void {
   if (target.textContent !== text) target.textContent = text;
 }
@@ -251,8 +319,9 @@ function frame(now: number): void {
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
   // Keys pressed while time is frozen must not walk when it restarts.
-  if (state.frozen) walkInput.release();
+  if (state.frozen || state.paused) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });
+  syncPaused();
   updateText();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (roomContext) drawRoom(roomContext, state, layout.tile);
@@ -264,6 +333,7 @@ function frame(now: number): void {
 applyLayout();
 renderSound();
 show(typeof opening.screen === "number" ? "room" : "title");
+checkSideways();
 window.addEventListener("resize", applyLayout);
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());
