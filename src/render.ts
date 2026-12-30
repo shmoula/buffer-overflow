@@ -1,5 +1,6 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
+import { animatedWave, previewCommit } from "./commit";
 import { inkUsed, shownWave } from "./editor";
 import type { HexPicture } from "./failure";
 import { DRONE_LEVEL, isLit } from "./light";
@@ -187,13 +188,29 @@ function drawPreview(ctx: CanvasRenderingContext2D, state: WorldState, tile: num
   });
 }
 
+/** Two dashed vertical lines, floor to ceiling, at source − reach and source + reach. */
+function drawReach(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
+  const preview = previewCommit(state);
+  if (!preview) return;
+  const width = Math.max(2, Math.round(tile / 16));
+  const dash = Math.max(4, Math.round(tile / 4));
+  const height = ROOM_HEIGHT * tile;
+  for (const x of [preview.source - preview.reach, preview.source + preview.reach]) {
+    if (x < 0 || x > ROOM_WIDTH) continue;
+    const left = Math.min(Math.round(x * tile) - Math.floor(width / 2), ROOM_WIDTH * tile - width);
+    for (let y = 0; y < height; y += dash * 2) rect(ctx, Math.max(left, 0), y, width, Math.min(dash, height - y), DARKEST);
+  }
+}
+
 /** Draw the whole room. `ctx` is already scaled so that one unit is one CSS pixel. */
 export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
   ctx.imageSmoothingEnabled = false;
   rect(ctx, 0, 0, ROOM_WIDTH * tile, ROOM_HEIGHT * tile, LIGHT);
 
-  const terrain = terrainOf(state);
+  // The light follows the rules, which use the new levels at once.
   drawLight(ctx, state, tile);
+  // Only the picture glides over 0.2 s.
+  const terrain = { ...terrainOf(state), wave: animatedWave(state) };
   const edge = Math.max(2, Math.round(tile / 8));
   for (let t = 0; t < ROOM_WIDTH; t++) {
     const level = levelAt(terrain, t);
@@ -204,10 +221,11 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
   }
 
   drawPreview(ctx, state, tile);
+  drawReach(ctx, state, tile);
   drawDoor(ctx, state, tile);
   drawData(ctx, state, tile);
 
-  const ground = levelAt(terrain, Math.floor(state.x));
+  const ground = levelAt(terrain, Math.floor(state.x)); // animated, so the hacker rides along
   let bottom = (ROOM_HEIGHT - ground) * tile;
   if (state.status === "fell") {
     // Over a hole: fall out of the bottom of the room.
@@ -263,6 +281,23 @@ export function drawEditor(ctx: CanvasRenderingContext2D, state: WorldState, lay
   rect(ctx, 4, 0, barWidth, gridHeight, DARK);
   const filledHeight = Math.round((gridHeight * Math.min(inkUsed(shown), ink)) / ink);
   rect(ctx, 4, gridHeight - filledHeight, barWidth, filledHeight, LIGHTEST);
+
+  if (state.lock > 0) drawLocked(ctx, layout, gridHeight);
+}
+
+/** LOCKED across the grid: a dark checkerboard over the columns and a solid band with the word. */
+function drawLocked(ctx: CanvasRenderingContext2D, layout: Layout, gridHeight: number): void {
+  const left = layout.inkBar;
+  const width = layout.column * COLUMN_COUNT;
+  checkerboard(ctx, left, 0, width, gridHeight, 4);
+  const bandHeight = layout.row * 2;
+  const top = Math.round((gridHeight - bandHeight) / 2);
+  rect(ctx, left, top, width, bandHeight, DARKEST);
+  ctx.fillStyle = LIGHTEST;
+  ctx.font = `${layout.font}px "Press Start 2P", monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("LOCKED", Math.round(left + width / 2), Math.round(top + bandHeight / 2));
 }
 
 /**
@@ -286,5 +321,26 @@ export function drawArrow(canvas: HTMLCanvasElement, direction: -1 | 1, keyCap: 
   }
   for (const { x, height } of arrowColumns(direction, keyCap)) {
     ctx.fillRect(x, Math.round(midY - height / 2), 1, height);
+  }
+}
+
+/** The speaker symbol on a 16 × 16 canvas, with a cross when the sound is off. */
+export function drawSpeaker(canvas: HTMLCanvasElement, on: boolean): void {
+  canvas.width = ARROW_SIZE;
+  canvas.height = ARROW_SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, ARROW_SIZE, ARROW_SIZE);
+  ctx.fillStyle = LIGHTEST;
+  ctx.fillRect(2, 6, 3, 4);
+  for (let i = 0; i < 4; i++) ctx.fillRect(5 + i, 6 - i, 1, 4 + i * 2);
+  if (on) {
+    ctx.fillRect(11, 6, 1, 4);
+    ctx.fillRect(13, 4, 1, 8);
+  } else {
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(11 + i, 6 + i, 1, 1);
+      ctx.fillRect(11 + i, 9 - i, 1, 1);
+    }
   }
 }
