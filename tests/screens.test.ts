@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { freshProgress, recordClear, unlockUpTo } from "../src/progress";
-import { openingScreen, playDestination, roomCards, TAGLINE, TITLE_LINES } from "../src/screens";
-
-describe("title wording", () => {
-  test("two title lines and three tagline lines", () => {
-    expect(TITLE_LINES).toEqual(["BUFFER", "OVERFLOW"]);
-    expect(TAGLINE).toEqual(["DRAW SOUND.", "WALK ON IT.", "STAY QUIET."]);
-  });
-});
+import { openingScreen, roomCards } from "../src/screens";
 
 describe("roomCards", () => {
   test("fresh game: room 1 is NEW and the other five are LOCKED", () => {
@@ -67,18 +60,5 @@ describe("openingScreen", () => {
   test("?room=2 doesn't lock rooms that were already unlocked", () => {
     const opened = openingScreen("?room=2", unlockUpTo(freshProgress(), 5));
     expect(opened.progress.unlocked).toBe(5);
-  });
-});
-
-describe("playDestination", () => {
-  test("opens the first unlocked room that isn't cleared", () => {
-    expect(playDestination(freshProgress())).toBe(1);
-    expect(playDestination(recordClear(freshProgress(), 1, 4))).toBe(2);
-  });
-
-  test("opens the rooms screen when nothing is left", () => {
-    let progress = freshProgress();
-    for (let room = 1; room <= 6; room++) progress = recordClear(progress, room, 5);
-    expect(playDestination(progress)).toBe("rooms");
   });
 });

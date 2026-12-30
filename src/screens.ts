@@ -1,9 +1,6 @@
 /** What the title and rooms screens show, as plain data. */
-import { medalFor, playTarget, unlockUpTo, type Medal, type Progress } from "./progress";
+import { medalFor, unlockUpTo, type Medal, type Progress } from "./progress";
 import { ROOMS, parseRoomParam } from "./room";
-
-export const TITLE_LINES = ["BUFFER", "OVERFLOW"] as const;
-export const TAGLINE = ["DRAW SOUND.", "WALK ON IT.", "STAY QUIET."] as const;
 
 export interface RoomCard {
   number: number;
@@ -43,9 +40,4 @@ export function openingScreen(search: string, progress: Progress): { screen: "ti
   const room = parseRoomParam(search);
   if (room === null) return { screen: "title", progress };
   return { screen: room, progress: unlockUpTo(progress, room) };
-}
-
-/** What PLAY does: open a room, or the rooms screen when every unlocked room is cleared. */
-export function playDestination(progress: Progress): number | "rooms" {
-  return playTarget(progress);
 }

@@ -6,9 +6,9 @@ import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWa
 import { setupEditorInput } from "./editor-input";
 import { drawArrow, drawEditor, drawRoom, drawSpeaker } from "./render";
 import { roomDef } from "./room";
-import type { Progress } from "./progress";
+import { playTarget, type Progress } from "./progress";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
-import { openingScreen, playDestination, roomCards } from "./screens";
+import { openingScreen, roomCards } from "./screens";
 import { canvasSize } from "./viewport";
 import { advance, startRoom, type WorldState } from "./world";
 
@@ -115,7 +115,7 @@ for (const button of soundButtons) {
   });
 }
 element("#play").addEventListener("click", () => {
-  const target = playDestination(progress);
+  const target = playTarget(progress);
   if (target === "rooms") show("rooms");
   else openRoom(target);
 });
