@@ -131,9 +131,7 @@ export function createSound(muted: boolean): Sound {
 
   return {
     unlock() {
-      if (isMuted) return;
-      const ctx = ensure();
-      if (ctx && ctx.state !== "running") void ctx.resume().catch(() => undefined);
+      ready();
     },
 
     setMuted(value) {
