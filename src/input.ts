@@ -7,6 +7,15 @@ export interface WalkInput {
   release(): void;
 }
 
+/**
+ * The direction to walk this frame. While the world is frozen, whatever the cause,
+ * everything is let go, so the player has to press again once time restarts.
+ */
+export function walkDirection(input: WalkInput, frozen: boolean): -1 | 0 | 1 {
+  if (frozen) input.release();
+  return input.dir();
+}
+
 const LEFT_KEYS = new Set(["ArrowLeft", "KeyA"]);
 const RIGHT_KEYS = new Set(["ArrowRight", "KeyD"]);
 
