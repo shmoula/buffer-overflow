@@ -319,6 +319,34 @@ export function drawEditor(ctx: CanvasRenderingContext2D, state: WorldState, lay
   if (state.lock > 0) drawLocked(ctx, layout, gridHeight);
 }
 
+/** The tutorial's ghost hand: a pointing hand, fingertip on the middle of the bottom row of `column`. */
+export function drawHand(ctx: CanvasRenderingContext2D, layout: Layout, column: number, down: boolean): void {
+  const rows = [
+    ".OOOOOO.",
+    "OLLLLLLO",
+    "OLLLLLLO",
+    "OLLLLLLO",
+    ".OLLLLO.",
+    "..OLLO..",
+    "..OLLO..",
+    "..OLLO..",
+    "..OLLO..",
+    "...OO...",
+  ];
+  const unit = Math.max(2, Math.round(layout.row / 6));
+  const tipX = layout.inkBar + (column - 0.5) * layout.column;
+  const tipY = MAX_LEVEL * layout.row - layout.row / 2 + (down ? unit : 0) + unit * 2;
+  const left = tipX - 4 * unit;
+  const top = tipY - rows.length * unit;
+  rows.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === "O") rect(ctx, left + c * unit, top + r * unit, unit, unit, DARKEST);
+      else if (ch === "L") rect(ctx, left + c * unit, top + r * unit, unit, unit, LIGHTEST);
+    }
+  });
+}
+
 /** LOCKED across the grid: a dark checkerboard over the columns and a solid band with the word. */
 function drawLocked(ctx: CanvasRenderingContext2D, layout: Layout, gridHeight: number): void {
   const left = layout.inkBar;

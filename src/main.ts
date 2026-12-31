@@ -6,12 +6,13 @@ import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
 import { failureLabel, hexPicture, type HexPicture } from "./failure";
-import { drawArrow, drawEditor, drawHexPicture, drawRoom, drawSpeaker } from "./render";
+import { drawArrow, drawEditor, drawHand, drawHexPicture, drawRoom, drawSpeaker } from "./render";
 import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
 import { playTarget, recordClear, type Progress } from "./progress";
 import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
+import { blinkOn, commitBlinks, handAt, handShown } from "./tutorial";
 import { canvasSize } from "./viewport";
 import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
@@ -81,8 +82,12 @@ function show(next: Screen): void {
   walkInput.release();
 }
 
+/** Tutorial: whether a drawing was started since the room last started or restarted. */
+let drawingStarted = false;
+
 function openRoom(room: number): void {
   state = startRoom(room);
+  drawingStarted = false;
   show("room");
 }
 
@@ -186,6 +191,7 @@ setupEditorInput(editorCanvas, {
   layout: () => layout,
   press: (column, level) => {
     state = pressEditor(state, column, level);
+    if (state.drawing) drawingStarted = true;
     // Anything held while time stops must be pressed again. A press the editor ignored (locked) stops nothing.
     if (state.frozen) walkInput.release();
   },
@@ -317,9 +323,14 @@ function updateText(): void {
   document.body.classList.toggle("drawing", drawing);
   cancelButton.disabled = !drawing;
   commitButton.disabled = !drawing;
+  commitButton.classList.toggle(
+    "blink-off",
+    commitBlinks(progress, state.roomNumber, drawing) && !blinkOn(performance.now() / 1000),
+  );
 }
 
 let lastTime = performance.now();
+let lastTicks = 0;
 function frame(now: number): void {
   if (screen !== "room") {
     lastTime = now;
@@ -329,9 +340,12 @@ function frame(now: number): void {
   // A long gap (a hidden tab, say) must not make the world run ahead.
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
+  // A restart (Fell, Seen) puts the clock back to 0, which brings the tutorial hand back.
+  if (state.ticks < lastTicks) drawingStarted = false;
   // Keys pressed while time is frozen must not walk when it restarts.
   if (state.frozen) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });
+  lastTicks = state.ticks;
   if (state.status === "cleared") {
     showResults();
     requestAnimationFrame(frame);
@@ -343,6 +357,10 @@ function frame(now: number): void {
   if (roomContext) drawRoom(roomContext, state, layout.tile);
   editorContext?.setTransform(editorScale, 0, 0, editorScale, 0, 0);
   if (editorContext) drawEditor(editorContext, state, layout);
+  if (editorContext && state.status === "playing" && handShown(progress, state.roomNumber, drawingStarted)) {
+    const hand = handAt(now / 1000);
+    drawHand(editorContext, layout, hand.column, hand.down);
+  }
   requestAnimationFrame(frame);
 }
 
