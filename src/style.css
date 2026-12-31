@@ -206,6 +206,12 @@ body.computer button canvas {
   padding: 0 8px;
 }
 
+#commit.blink-off {
+  background: #08281d;
+  border-color: #436c40;
+  color: #436c40;
+}
+
 button:disabled {
   background: #08281d;
   border-color: #436c40;

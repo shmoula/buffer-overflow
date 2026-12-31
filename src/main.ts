@@ -1,18 +1,19 @@
 import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
-import { setupWalkInput } from "./input";
+import { setupWalkInput, walkDirection } from "./input";
 import { layoutFor, type Layout } from "./layout";
 import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
 import { failureLabel, hexPicture, type HexPicture } from "./failure";
-import { drawArrow, drawEditor, drawHexPicture, drawPause, drawRestart, drawRoom, drawSpeaker } from "./render";
+import { drawArrow, drawEditor, drawHand, drawHexPicture, drawPause, drawRestart, drawRoom, drawSpeaker } from "./render";
 import { isSideways, pauseGame, pauseOnLeave, restartRoom, resumeGame } from "./pause";
 import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
 import { playTarget, recordClear, type Progress } from "./progress";
 import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
+import { blinkOn, commitBlinks, handAt, handShown, roomRestarted, type RoomMoment } from "./tutorial";
 import { canvasSize } from "./viewport";
 import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
@@ -86,8 +87,14 @@ function show(next: Screen): void {
   walkInput.release();
 }
 
+/** Tutorial: whether a drawing was started since the room last started or restarted. */
+let drawingStarted = false;
+
 function openRoom(room: number): void {
   state = startRoom(room);
+  drawingStarted = false;
+  // The last room's clock must not look like a restart in the first frame of this one.
+  last = { ticks: state.ticks, status: state.status };
   show("room");
 }
 
@@ -191,6 +198,7 @@ setupEditorInput(editorCanvas, {
   layout: () => layout,
   press: (column, level) => {
     state = pressEditor(state, column, level);
+    if (state.drawing) drawingStarted = true;
     // Anything held while time stops must be pressed again. A press the editor ignored (locked) stops nothing.
     if (state.frozen) walkInput.release();
   },
@@ -385,9 +393,14 @@ function updateText(): void {
   document.body.classList.toggle("drawing", drawing);
   cancelButton.disabled = !drawing;
   commitButton.disabled = !drawing;
+  commitButton.classList.toggle(
+    "blink-off",
+    commitBlinks(progress, state.roomNumber, drawing) && !blinkOn(performance.now() / 1000),
+  );
 }
 
 let lastTime = performance.now();
+let last: RoomMoment = { ticks: 0, status: "playing" };
 function frame(now: number): void {
   if (screen !== "room") {
     lastTime = now;
@@ -398,9 +411,11 @@ function frame(now: number): void {
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
   // Keys pressed while time is frozen must not walk when it restarts.
-  if (state.frozen || state.paused) walkInput.release();
-  state = advance(state, seconds, { dir: walkInput.dir() });
+  state = advance(state, seconds, { dir: walkDirection(walkInput, state.frozen || state.paused) });
   syncPaused();
+  // A restart (Fell, Seen) happens inside the step, so compare with the end of the last frame.
+  if (roomRestarted(last, state)) drawingStarted = false;
+  last = { ticks: state.ticks, status: state.status };
   if (state.status === "cleared") {
     showResults();
     requestAnimationFrame(frame);
@@ -412,6 +427,10 @@ function frame(now: number): void {
   if (roomContext) drawRoom(roomContext, state, layout.tile);
   editorContext?.setTransform(editorScale, 0, 0, editorScale, 0, 0);
   if (editorContext) drawEditor(editorContext, state, layout);
+  if (editorContext && state.status === "playing" && handShown(progress, state.roomNumber, drawingStarted)) {
+    const hand = handAt(now / 1000);
+    drawHand(editorContext, layout, hand.column, hand.down);
+  }
   requestAnimationFrame(frame);
 }
 
