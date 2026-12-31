@@ -2,8 +2,9 @@
  * One fixed step of a whole room: walking, freeze, clear, data and door, and fail.
  * Plain functions: a state goes in, a new state comes out.
  */
+import { startDrone, stepDrone, type DroneState } from "./drone";
 import type { Drawing } from "./editor";
-import { isHeadLit, type Drone } from "./light";
+import { isHeadLit } from "./light";
 import { TUNING } from "./tuning";
 import { roomDef, roomTerrain, type Facing, type Terrain } from "./room";
 import { isOverHole, settle, walk } from "./walk";
@@ -37,8 +38,8 @@ export interface WorldState {
   lock: number;
   /** Room 6: the data has been taken and the door is open. */
   dataTaken: boolean;
-  /** The drone, or null. Its x and facing are its post for now. */
-  drone: Drone | null;
+  /** The drone, or null. */
+  drone: DroneState | null;
   /** Steps in a row the hacker's head has been lit. The "!" shows while it is above 0. */
   litTicks: number;
   /** `fell` and `seen` show the room for FAIL_SECONDS and then restart it. `cleared` freezes it for good. */
@@ -65,7 +66,7 @@ export interface WorldInput {
 }
 
 export function startRoom(roomNumber: number): WorldState {
-  const post = roomDef(roomNumber).drone;
+  const droneDef = roomDef(roomNumber).drone;
   return {
     roomNumber,
     wave: roomDef(roomNumber).wave,
@@ -76,7 +77,7 @@ export function startRoom(roomNumber: number): WorldState {
     noise: 0,
     lock: 0,
     dataTaken: false,
-    drone: post && { x: post.x, facing: post.facing },
+    drone: droneDef && startDrone(droneDef),
     litTicks: 0,
     status: "playing",
     failTicks: 0,
@@ -140,6 +141,7 @@ export function stepWorld(state: WorldState, input: WorldInput): WorldState {
     ticks: state.ticks + 1,
     lock: state.lock - STEP < EPSILON ? 0 : state.lock - STEP,
     change: nextChange(state.change),
+    drone: state.drone && stepDrone(state.drone, STEP),
   };
 
   if (isOverHole(terrain, x)) return { ...next, walking: false, status: "fell", failTicks: 0 };

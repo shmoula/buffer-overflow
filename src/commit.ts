@@ -1,4 +1,5 @@
 /** Committing a drawing: noise, source, reach, the lock, and the unchanged wave. */
+import { hearCommit } from "./drone";
 import { cancelDrawing } from "./editor";
 import { tileOfColumn } from "./room";
 import { TUNING } from "./tuning";
@@ -53,10 +54,12 @@ export function commitDrawing(state: WorldState): WorldState {
   if (!drawing || state.paused) return state;
   const noise = noiseOf(state.wave, drawing.wave);
   if (noise === 0) return cancelDrawing(state);
+  const source = sourceOf(state.wave, drawing.wave) ?? 0;
   const changed = replaceWave({ ...state, drawing: null, frozen: false }, drawing.wave);
   return {
     ...changed,
     noise: state.noise + noise,
+    drone: state.drone && hearCommit(state.drone, source, reachOf(noise)),
     lock: TUNING.lockSeconds,
     change: { from: state.wave, ticks: 0 },
   };

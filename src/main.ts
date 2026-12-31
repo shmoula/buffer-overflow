@@ -5,14 +5,16 @@ import { layoutFor, type Layout } from "./layout";
 import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
-import { drawArrow, drawEditor, drawPause, drawRestart, drawRoom, drawSpeaker } from "./render";
+import { failureLabel, hexPicture, type HexPicture } from "./failure";
+import { drawArrow, drawEditor, drawHexPicture, drawPause, drawRestart, drawRoom, drawSpeaker } from "./render";
 import { isSideways, pauseGame, pauseOnLeave, restartRoom, resumeGame } from "./pause";
-import { roomDef } from "./room";
-import { playTarget, type Progress } from "./progress";
+import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
+import { playTarget, recordClear, type Progress } from "./progress";
+import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
 import { canvasSize } from "./viewport";
-import { advance, startRoom, type WorldState } from "./world";
+import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
 function element<T extends HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector);
@@ -37,6 +39,11 @@ const commitNoiseText = element("#commit-noise");
 const cancelButton = element<HTMLButtonElement>("#cancel");
 const commitButton = element<HTMLButtonElement>("#commit");
 
+const failedScreen = element("#failed");
+const failPicture = element<HTMLCanvasElement>("#fail-picture");
+const failPictureContext = failPicture.getContext("2d");
+const failReason = element("#fail-reason");
+
 const walkInput = setupWalkInput(walkLeft, walkRight);
 
 function storage(): SaveStorage | null {
@@ -50,7 +57,7 @@ const opening = openingScreen(window.location.search, loadProgress(storage()));
 let progress: Progress = opening.progress;
 if (opening.screen !== "title") saveProgress(storage(), progress);
 
-type Screen = "title" | "rooms" | "room";
+type Screen = "title" | "rooms" | "room" | "results";
 let screen: Screen = "title";
 let state: WorldState = startRoom(typeof opening.screen === "number" ? opening.screen : 1);
 const titleScreen = element("#title");
@@ -59,6 +66,7 @@ const gameScreen = element("#app");
 const pausedScreen = element("#paused");
 const turnScreen = element("#turn");
 const resumeButton = element<HTMLButtonElement>("#resume");
+const resultsScreen = element("#results");
 const cardsBox = element("#cards");
 const soundButtons = [...document.querySelectorAll<HTMLButtonElement>(".sound-button")];
 
@@ -67,6 +75,7 @@ function show(next: Screen): void {
   titleScreen.hidden = next !== "title";
   roomsScreen.hidden = next !== "rooms";
   gameScreen.hidden = next !== "room";
+  resultsScreen.hidden = next !== "results";
   if (next !== "room") pausedScreen.hidden = true;
   if (next === "rooms") renderCards();
   if (next === "room") {
@@ -80,6 +89,42 @@ function show(next: Screen): void {
 function openRoom(room: number): void {
   state = startRoom(room);
   show("room");
+}
+
+function showResults(): void {
+  const room = state.roomNumber;
+  progress = recordClear(progress, room, state.noise);
+  saveProgress(storage(), progress);
+  const view = resultsView(progress, room, state.noise, clockSeconds(state));
+  element("#result-noise").textContent = view.noise;
+  const medal = element("#result-medal");
+  medal.textContent = view.medal.toUpperCase();
+  medal.className = `medal ${view.medal}`;
+  element("#result-best").textContent = view.best;
+  element("#result-time").textContent = view.time;
+  element("#result-target").textContent = view.target;
+  element("#result-out").hidden = !view.gotOut;
+  const total = element("#result-total");
+  total.hidden = view.total === null;
+  total.textContent = view.total ?? "";
+  const actions: Record<string, () => void> = {
+    retry: () => openRoom(room),
+    next: () => openRoom(room + 1),
+    rooms: () => show("rooms"),
+  };
+  element("#result-buttons").replaceChildren(
+    ...view.buttons.map((spec) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "text-button";
+      button.textContent = spec.text;
+      button.setAttribute("aria-label", spec.label);
+      button.addEventListener("click", () => actions[spec.id]?.());
+      return button;
+    }),
+  );
+  show("results");
+  element<HTMLButtonElement>("#result-buttons button").focus();
 }
 
 function renderCards(): void {
@@ -212,6 +257,11 @@ const swallowed = new Set<string>();
 window.addEventListener(
   "keydown",
   (e) => {
+    // A key held through the clear must not auto-repeat into the focused results button.
+    if (screen === "results" && e.repeat && COMMIT_KEYS.has(e.code)) {
+      e.preventDefault();
+      return;
+    }
     if (screen !== "room" || sideways) return;
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       if (e.code === "KeyP" || e.code === "Escape" || e.code === "KeyR") {
@@ -246,6 +296,32 @@ function px(value: number): string {
   return `${value}px`;
 }
 
+/** The picture is made once, when the failure screen opens, and only repainted if the window resizes. */
+let failureShown: HexPicture | null = null;
+
+function paintFailPicture(): void {
+  if (!failureShown || !failPictureContext) return;
+  failPictureContext.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  // Empty columns are transparent, so the last picture must not show through.
+  failPictureContext.clearRect(0, 0, layout.roomWidth, layout.roomHeight);
+  drawHexPicture(failPictureContext, failureShown, layout.tile);
+}
+
+function updateFailure(): void {
+  if (state.status !== "fell" && state.status !== "seen") {
+    if (failureShown) {
+      failureShown = null;
+      failedScreen.hidden = true;
+    }
+    return;
+  }
+  if (failureShown) return;
+  failureShown = hexPicture(ROOM_WIDTH, ROOM_HEIGHT, Math.random);
+  setText(failReason, failureLabel(state.status));
+  failedScreen.hidden = false;
+  paintFailPicture();
+}
+
 function applyLayout(): void {
   layout = layoutFor(window.innerWidth, window.innerHeight);
   const style = document.documentElement.style;
@@ -264,6 +340,9 @@ function applyLayout(): void {
   pixelScale = size.scale;
   roomCanvas.width = size.width;
   roomCanvas.height = size.height;
+  failPicture.width = size.width;
+  failPicture.height = size.height;
+  paintFailPicture();
 
   const editorPixels = canvasSize({ width: layout.editorWidth, height: layout.editorHeight }, Math.round(window.devicePixelRatio));
   editorScale = editorPixels.scale;
@@ -298,7 +377,7 @@ function setText(target: HTMLElement, text: string): void {
 function updateText(): void {
   const def = roomDef(state.roomNumber);
   setText(titleText, `${def.number} ${def.name}`);
-  setText(hintText, def.hint);
+  setText(hintText, hintShown(progress, state.roomNumber) ? def.hint : "");
   setText(noiseText, `NOISE ${state.noise}`);
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
   setText(commitNoiseText, state.drawing ? `+${previewCommit(state)?.noise ?? 0}` : "");
@@ -322,7 +401,13 @@ function frame(now: number): void {
   if (state.frozen || state.paused) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });
   syncPaused();
+  if (state.status === "cleared") {
+    showResults();
+    requestAnimationFrame(frame);
+    return;
+  }
   updateText();
+  updateFailure();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (roomContext) drawRoom(roomContext, state, layout.tile);
   editorContext?.setTransform(editorScale, 0, 0, editorScale, 0, 0);

@@ -235,6 +235,54 @@ body.computer #actions {
   margin: 28px 0 0 8px;
 }
 
+/* Failure screen: over the frozen room, the picture behind and the text on a darkest panel. */
+#room-wrap {
+  position: relative;
+  width: var(--room-w);
+  height: var(--room-h);
+  flex: none;
+}
+
+#failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#failed[hidden] {
+  display: none;
+}
+
+#fail-picture {
+  position: absolute;
+  inset: 0;
+  width: var(--room-w);
+  height: var(--room-h);
+}
+
+#fail-text {
+  position: relative;
+  padding: calc(var(--tile) * 0.5) calc(var(--tile) * 0.75);
+  background: #08281d;
+  border: 2px solid #d8fabd;
+  text-align: center;
+}
+
+#fail-text p {
+  margin: 0;
+}
+
+#fail-title {
+  font-size: calc(var(--room-w) / 22);
+}
+
+#fail-reason {
+  margin-top: calc(var(--tile) * 0.5);
+  font-size: calc(var(--room-w) / 22);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -356,4 +404,29 @@ body.computer #cards {
 body.computer #commit,
 body.computer #cancel {
   min-width: 128px;
+}
+
+/* Results screen: the medal is the word in a box. */
+#results {
+  gap: 16px;
+}
+
+#result-medal {
+  padding: 6px 12px;
+  border: 2px solid #d8fabd;
+}
+
+#result-medal.gold {
+  background: #d8fabd;
+  color: #08281d;
+}
+
+/* Half filled: the lower half of the box is solid, and the letters flip colour at the same line to stay readable. */
+#result-medal.silver {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(#d8fabd 50%, #08281d 50%), linear-gradient(#08281d 50%, #d8fabd 50%);
+  background-origin: border-box;
+  -webkit-background-clip: text, border-box;
+  background-clip: text, border-box;
 }

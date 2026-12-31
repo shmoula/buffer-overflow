@@ -1,7 +1,9 @@
 /** Drawing the room and the arrow symbols. Only the four colours, hard pixel edges. */
 import { ARROW_SIZE, arrowColumns } from "./arrow";
 import { animatedWave, previewCommit } from "./commit";
+import { hearsCommit } from "./drone";
 import { inkUsed, shownWave } from "./editor";
+import type { HexPicture } from "./failure";
 import { DRONE_LEVEL, isLit } from "./light";
 import type { Layout } from "./layout";
 import { roomDef, tileOfColumn, COLUMN_COUNT, MAX_LEVEL, ROOM_HEIGHT, ROOM_WIDTH, levelAt } from "./room";
@@ -143,12 +145,45 @@ function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
       rect(ctx, cx + side * 2 * u - 0.5 * u, cy - 7 * u, u, u, DARKEST); // tip
     }
   }
-  if (state.litTicks > 0) {
+  const by = cy - 17 * u;
+  const lit = state.litTicks > 0;
+  if (lit) {
     // "!" above the drone from the first moment the head is lit.
     const bx = cx - u;
-    const by = cy - 17 * u;
     rect(ctx, bx, by, 2 * u, 5 * u, DARKEST);
     rect(ctx, bx, by + 6 * u, 2 * u, 2 * u, DARKEST);
+  }
+  if (drone.mode === "heard") {
+    if (!lit) drawQuestion(ctx, cx, by, u, true);
+  } else if (listener) {
+    // While drawing: a hollow "?" when this drawing would be heard. Same rule as a real commit.
+    // Above the "!" when both show.
+    const preview = previewCommit(state);
+    if (preview && hearsCommit(drone, preview.source, preview.reach)) {
+      drawQuestion(ctx, cx, lit ? by - 9 * u : by, u, false);
+    }
+  }
+}
+
+/** "?" on a 5 × 7 grid of units, centred on `cx`. Solid when heard, an outline when only predicted. */
+function drawQuestion(ctx: CanvasRenderingContext2D, cx: number, top: number, u: number, solid: boolean): void {
+  const rows = ["01110", "10001", "00001", "00110", "00100", "00000", "00100"];
+  const left = cx - 2.5 * u;
+  const on = (c: number, r: number): boolean => rows[r]?.[c] === "1";
+  const cells: [number, number][] = [];
+  rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "1" && cells.push([c, r])));
+  for (const [c, r] of cells) {
+    if (solid) {
+      rect(ctx, left + c * u, top + r * u, u, u, DARKEST);
+      continue;
+    }
+    // Hollow: a lightest-filled glyph with a darkest outline around it.
+    for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      if (!on(c + dc, r + dr)) rect(ctx, left + (c + dc * 0.5) * u, top + (r + dr * 0.5) * u, u, u, DARKEST);
+    }
+  }
+  if (!solid) {
+    for (const [c, r] of cells) rect(ctx, left + c * u, top + r * u, u, u, LIGHTEST);
   }
 }
 
@@ -233,6 +268,24 @@ export function drawRoom(ctx: CanvasRenderingContext2D, state: WorldState, tile:
   }
   drawHacker(ctx, state, tile, bottom);
   drawDrone(ctx, state, tile);
+}
+
+const PALETTE = [DARKEST, DARK, LIGHT, LIGHTEST] as const;
+
+/** Draw the failure picture once: one hex digit per tile. Empty columns stay clear so the room shows. */
+export function drawHexPicture(ctx: CanvasRenderingContext2D, picture: HexPicture, tile: number): void {
+  ctx.imageSmoothingEnabled = false;
+  ctx.font = `${Math.max(12, Math.round(tile * 0.6))}px "Press Start 2P", monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  picture.forEach((column, c) => {
+    column.forEach((cell, r) => {
+      if (!cell) return;
+      rect(ctx, c * tile, r * tile, tile, tile, PALETTE[cell.background]);
+      ctx.fillStyle = PALETTE[cell.foreground];
+      ctx.fillText(cell.digit, (c + 0.5) * tile, (r + 0.5) * tile);
+    });
+  });
 }
 
 /**
