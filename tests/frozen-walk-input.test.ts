@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupWalkInput, walkDirection } from "../src/input";
+import { advance, isStopped, startRoom } from "../src/world";
 
 type Handler = (e: Record<string, unknown>) => void;
 
@@ -65,5 +66,37 @@ describe("walk input after a freeze", () => {
     walkDirection(input, true);
     win.fire("keydown", { code: "ArrowLeft" });
     expect(walkDirection(input, false)).toBe(-1);
+  });
+
+  it("a key held through a fall does not walk after the room restarts, until pressed again", () => {
+    const { win, input } = setup();
+    const start = startRoom(1);
+    let state = start;
+    const frame = () => {
+      state = advance(state, 1 / 60, { dir: walkDirection(input, isStopped(state)) });
+    };
+
+    win.fire("keydown", { code: "ArrowRight" });
+    for (let i = 0; i < 1200 && state.status === "playing"; i++) frame();
+    expect(state.status).toBe("fell");
+    for (let i = 0; i < 120 && state.status === "fell"; i++) frame();
+    expect(state.status).toBe("playing");
+
+    for (let i = 0; i < 30; i++) frame();
+    expect(state.x).toBe(start.x);
+
+    win.fire("keydown", { code: "ArrowRight" });
+    for (let i = 0; i < 30; i++) frame();
+    expect(state.x).toBeGreaterThan(start.x);
+  });
+
+  it.each(["fell", "seen", "cleared"] as const)("the hacker is stopped while the room is %s", (status) => {
+    expect(isStopped({ ...startRoom(1), status })).toBe(true);
+  });
+
+  it("the hacker is stopped while drawing or paused, and not while playing", () => {
+    expect(isStopped({ ...startRoom(1), frozen: true })).toBe(true);
+    expect(isStopped({ ...startRoom(1), paused: true })).toBe(true);
+    expect(isStopped(startRoom(1))).toBe(false);
   });
 });

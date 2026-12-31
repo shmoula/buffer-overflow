@@ -17,7 +17,7 @@ import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
 import { blinkOn, commitBlinks, handAt, handShown, roomRestarted, type RoomMoment } from "./tutorial";
 import { canvasSize } from "./viewport";
-import { advance, clockSeconds, startRoom, type WorldState } from "./world";
+import { advance, clockSeconds, isStopped, startRoom, type WorldState } from "./world";
 
 function element<T extends HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector);
@@ -461,8 +461,8 @@ function frame(now: number): void {
   // A long gap (a hidden tab, say) must not make the world run ahead.
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
-  // Keys pressed while time is frozen must not walk when it restarts.
-  state = advance(state, seconds, { dir: walkDirection(walkInput, state.frozen || state.paused) });
+  // Keys held or pressed while the hacker is stopped must not walk when time restarts.
+  state = advance(state, seconds, { dir: walkDirection(walkInput, isStopped(state)) });
   syncPaused();
   // A restart (Fell, Seen) happens inside the step, so compare with the end of the last frame.
   if (roomRestarted(last, state)) drawingStarted = false;
