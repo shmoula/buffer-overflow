@@ -2,7 +2,10 @@
  * One fixed step of a whole room: walking, freeze, clear, data and door, and fail.
  * Plain functions: a state goes in, a new state comes out.
  */
+import { startDrone, stepDrone, type DroneState } from "./drone";
 import type { Drawing } from "./editor";
+import { isHeadLit } from "./light";
+import { TUNING } from "./tuning";
 import { roomDef, roomTerrain, type Facing, type Terrain } from "./room";
 import { isOverHole, settle, walk } from "./walk";
 
@@ -10,7 +13,11 @@ import { isOverHole, settle, walk } from "./walk";
 export const STEP = 1 / 60;
 /** How long the room stays on screen after Fell before it restarts. */
 export const FAIL_SECONDS = 1.2;
+/** Steps over which the drawn columns move to their new level after a commit (0.2 s). */
+export const CHANGE_TICKS = 12;
 const FAIL_TICKS = Math.round(FAIL_SECONDS / STEP);
+/** Lit steps in a row that make the hacker Seen. */
+const SEEN_TICKS = Math.round(TUNING.seenSeconds / STEP);
 /** Guards against float drift when frame times are added up. */
 const EPSILON = 1e-6;
 
@@ -31,12 +38,18 @@ export interface WorldState {
   lock: number;
   /** Room 6: the data has been taken and the door is open. */
   dataTaken: boolean;
-  /** `fell` shows the room for FAIL_SECONDS and then restarts it. `cleared` freezes it for good. */
-  status: "playing" | "fell" | "cleared";
-  /** Steps spent in `fell`. */
+  /** The drone, or null. */
+  drone: DroneState | null;
+  /** Steps in a row the hacker's head has been lit. The "!" shows while it is above 0. */
+  litTicks: number;
+  /** `fell` and `seen` show the room for FAIL_SECONDS and then restart it. `cleared` freezes it for good. */
+  status: "playing" | "fell" | "seen" | "cleared";
+  /** Steps spent in `fell` or `seen`. */
   failTicks: number;
   /** While true a step changes nothing: a drawing exists, or the game is paused. */
   frozen: boolean;
+  /** Only for drawing: the wave before the last commit, while its columns glide to the new levels. */
+  change: { from: readonly number[]; ticks: number } | null;
   /** The drawing in the editor, or null. While it exists the world is frozen. */
   drawing: Drawing | null;
   /** Seconds handed to `advance` that did not yet make a whole step. */
@@ -49,6 +62,7 @@ export interface WorldInput {
 }
 
 export function startRoom(roomNumber: number): WorldState {
+  const droneDef = roomDef(roomNumber).drone;
   return {
     roomNumber,
     wave: roomDef(roomNumber).wave,
@@ -59,9 +73,12 @@ export function startRoom(roomNumber: number): WorldState {
     noise: 0,
     lock: 0,
     dataTaken: false,
+    drone: droneDef && startDrone(droneDef),
+    litTicks: 0,
     status: "playing",
     failTicks: 0,
     frozen: false,
+    change: null,
     drawing: null,
     leftover: 0,
   };
@@ -90,11 +107,16 @@ export function replaceWave(state: WorldState, wave: readonly number[]): WorldSt
   return { ...next, x: settle(terrainOf(next), state.x) };
 }
 
+function nextChange(change: WorldState["change"]): WorldState["change"] {
+  if (!change || change.ticks + 1 >= CHANGE_TICKS) return null;
+  return { ...change, ticks: change.ticks + 1 };
+}
+
 /** One fixed step of 1/60 s. */
 export function stepWorld(state: WorldState, input: WorldInput): WorldState {
   if (state.frozen || state.status === "cleared") return state;
 
-  if (state.status === "fell") {
+  if (state.status === "fell" || state.status === "seen") {
     const failTicks = state.failTicks + 1;
     if (failTicks >= FAIL_TICKS) return { ...startRoom(state.roomNumber), leftover: state.leftover };
     return { ...state, failTicks };
@@ -109,16 +131,27 @@ export function stepWorld(state: WorldState, input: WorldInput): WorldState {
     walking: input.dir !== 0 && x !== state.x,
     facing: input.dir === 0 ? state.facing : input.dir,
     ticks: state.ticks + 1,
+    lock: state.lock - STEP < EPSILON ? 0 : state.lock - STEP,
+    change: nextChange(state.change),
+    drone: state.drone && stepDrone(state.drone, STEP),
   };
 
   if (isOverHole(terrain, x)) return { ...next, walking: false, status: "fell", failTicks: 0 };
 
   if (def.dataTile === null) {
-    return x >= def.doorTile ? { ...next, walking: false, status: "cleared" } : next;
+    return x >= def.doorTile ? { ...next, walking: false, change: null, status: "cleared" } : lightStep(next, terrain);
   }
   // Room 6: the data first, then the door.
-  if (!state.dataTaken) return x >= def.dataTile ? { ...next, dataTaken: true } : next;
-  return x < def.doorTile + 1 ? { ...next, walking: false, status: "cleared" } : next;
+  if (!state.dataTaken) return lightStep(x >= def.dataTile ? { ...next, dataTaken: true } : next, terrain);
+  return x < def.doorTile + 1 ? { ...next, walking: false, change: null, status: "cleared" } : lightStep(next, terrain);
+}
+
+/** Count lit steps; leaving the light resets the count. Lit long enough is Seen. */
+function lightStep(state: WorldState, terrain: Terrain): WorldState {
+  const lit = state.drone !== null && isHeadLit(terrain, state.drone, state.x);
+  const litTicks = lit ? state.litTicks + 1 : 0;
+  if (litTicks >= SEEN_TICKS) return { ...state, litTicks, walking: false, status: "seen", failTicks: 0 };
+  return { ...state, litTicks };
 }
 
 /** Advance by `seconds` of real time, in whole steps of 1/60 s. A frozen world ignores the time. */

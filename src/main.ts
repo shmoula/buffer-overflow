@@ -2,12 +2,18 @@ import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
 import { setupWalkInput, walkDirection } from "./input";
 import { layoutFor, type Layout } from "./layout";
+import { commitDrawing, previewCommit } from "./commit";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
-import { drawArrow, drawEditor, drawRoom } from "./render";
-import { roomDef, parseRoomParam } from "./room";
+import { failureLabel, hexPicture, type HexPicture } from "./failure";
+import { drawArrow, drawEditor, drawHexPicture, drawRoom, drawSpeaker } from "./render";
+import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
+import { playTarget, recordClear, type Progress } from "./progress";
+import { hintShown, resultsView } from "./results";
+import { loadProgress, saveProgress, type SaveStorage } from "./save";
+import { openingScreen, roomCards } from "./screens";
 import { canvasSize } from "./viewport";
-import { advance, startRoom, type WorldState } from "./world";
+import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
 function element<T extends HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector);
@@ -28,10 +34,145 @@ const editorCanvas = element<HTMLCanvasElement>("#editor");
 const editorContext = editorCanvas.getContext("2d");
 if (!editorContext) throw new Error("This browser can't draw the game");
 const inkText = element("#ink-text");
+const commitNoiseText = element("#commit-noise");
 const cancelButton = element<HTMLButtonElement>("#cancel");
+const commitButton = element<HTMLButtonElement>("#commit");
+
+const failedScreen = element("#failed");
+const failPicture = element<HTMLCanvasElement>("#fail-picture");
+const failPictureContext = failPicture.getContext("2d");
+const failReason = element("#fail-reason");
 
 const walkInput = setupWalkInput(walkLeft, walkRight);
-let state: WorldState = startRoom(parseRoomParam(window.location.search) ?? 1);
+
+function storage(): SaveStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+const opening = openingScreen(window.location.search, loadProgress(storage()));
+let progress: Progress = opening.progress;
+if (opening.screen !== "title") saveProgress(storage(), progress);
+
+type Screen = "title" | "rooms" | "room" | "results";
+let screen: Screen = "title";
+let state: WorldState = startRoom(typeof opening.screen === "number" ? opening.screen : 1);
+const titleScreen = element("#title");
+const roomsScreen = element("#rooms");
+const gameScreen = element("#app");
+const resultsScreen = element("#results");
+const cardsBox = element("#cards");
+const soundButtons = [...document.querySelectorAll<HTMLButtonElement>(".sound-button")];
+
+function show(next: Screen): void {
+  screen = next;
+  titleScreen.hidden = next !== "title";
+  roomsScreen.hidden = next !== "rooms";
+  gameScreen.hidden = next !== "room";
+  resultsScreen.hidden = next !== "results";
+  if (next === "rooms") renderCards();
+  if (next === "room") {
+    // Sizes are only known once the room is visible.
+    applyLayout();
+    lastTime = performance.now();
+  }
+  walkInput.release();
+}
+
+function openRoom(room: number): void {
+  state = startRoom(room);
+  show("room");
+}
+
+function showResults(): void {
+  const room = state.roomNumber;
+  progress = recordClear(progress, room, state.noise);
+  saveProgress(storage(), progress);
+  const view = resultsView(progress, room, state.noise, clockSeconds(state));
+  element("#result-noise").textContent = view.noise;
+  const medal = element("#result-medal");
+  medal.textContent = view.medal.toUpperCase();
+  medal.className = `medal ${view.medal}`;
+  element("#result-best").textContent = view.best;
+  element("#result-time").textContent = view.time;
+  element("#result-target").textContent = view.target;
+  element("#result-out").hidden = !view.gotOut;
+  const total = element("#result-total");
+  total.hidden = view.total === null;
+  total.textContent = view.total ?? "";
+  const actions: Record<string, () => void> = {
+    retry: () => openRoom(room),
+    next: () => openRoom(room + 1),
+    rooms: () => show("rooms"),
+  };
+  element("#result-buttons").replaceChildren(
+    ...view.buttons.map((spec) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "text-button";
+      button.textContent = spec.text;
+      button.setAttribute("aria-label", spec.label);
+      button.addEventListener("click", () => actions[spec.id]?.());
+      return button;
+    }),
+  );
+  show("results");
+  element<HTMLButtonElement>("#result-buttons button").focus();
+}
+
+function renderCards(): void {
+  cardsBox.replaceChildren(
+    ...roomCards(progress).map((card) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = card.open ? "card" : "card locked";
+      button.setAttribute("aria-label", card.label);
+      if (!card.open) button.setAttribute("aria-disabled", "true");
+      const head = document.createElement("span");
+      head.textContent = `${card.number} ${card.name}`;
+      const status = document.createElement("span");
+      status.className = card.medal ? `medal ${card.medal}` : "status";
+      status.textContent = card.status;
+      button.append(head, status);
+      if (card.best) {
+        const best = document.createElement("span");
+        best.textContent = card.best;
+        button.append(best);
+      }
+      if (card.open) button.addEventListener("click", () => openRoom(card.number));
+      return button;
+    }),
+  );
+}
+
+function renderSound(): void {
+  for (const button of soundButtons) {
+    button.setAttribute("aria-pressed", String(!progress.mute));
+    const symbol = button.querySelector("canvas");
+    if (symbol) drawSpeaker(symbol, !progress.mute);
+  }
+}
+
+for (const button of soundButtons) {
+  button.addEventListener("click", () => {
+    progress = { ...progress, mute: !progress.mute };
+    saveProgress(storage(), progress);
+    renderSound();
+  });
+}
+element("#play").addEventListener("click", () => {
+  const target = playTarget(progress);
+  if (target === "rooms") show("rooms");
+  else openRoom(target);
+});
+element("#open-rooms").addEventListener("click", () => show("rooms"));
+element("#back").addEventListener("click", () => {
+  show("title");
+  // BACK is now hidden and lost focus, so keyboard users would lose their place.
+  element<HTMLButtonElement>("#play").focus();
+});
 let layout: Layout = layoutFor(window.innerWidth, window.innerHeight);
 let pixelScale = 1;
 let editorScale = 1;
@@ -45,8 +186,8 @@ setupEditorInput(editorCanvas, {
   layout: () => layout,
   press: (column, level) => {
     state = pressEditor(state, column, level);
-    // Anything held while time stops must be pressed again.
-    walkInput.release();
+    // Anything held while time stops must be pressed again. A press the editor ignored (locked) stops nothing.
+    if (state.frozen) walkInput.release();
   },
   drag: (column, level) => {
     state = dragEditor(state, column, level);
@@ -55,16 +196,76 @@ setupEditorInput(editorCanvas, {
     state = releaseEditor(state);
   },
 });
+function commit(): void {
+  state = commitDrawing(state);
+  walkInput.release();
+}
+
 cancelButton.addEventListener("click", cancel);
-window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && state.drawing) {
+commitButton.addEventListener("click", commit);
+
+// Enter and Space that commit must not also press a focused button, so both the press and the release are swallowed.
+const COMMIT_KEYS = new Set(["Enter", "NumpadEnter", "Space"]);
+const swallowed = new Set<string>();
+window.addEventListener(
+  "keydown",
+  (e) => {
+    // A key held through the clear must not auto-repeat into the focused results button.
+    if (screen === "results" && e.repeat && COMMIT_KEYS.has(e.code)) {
+      e.preventDefault();
+      return;
+    }
+    if (screen !== "room") return;
+    if (e.key === "Escape" && state.drawing) {
+      e.preventDefault();
+      cancel();
+      return;
+    }
+    if (!COMMIT_KEYS.has(e.code) || !state.drawing || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    cancel();
-  }
-});
+    swallowed.add(e.code);
+    // Held keys repeat: commit exactly once.
+    if (!e.repeat) commit();
+  },
+  true,
+);
+window.addEventListener(
+  "keyup",
+  (e) => {
+    if (!swallowed.delete(e.code)) return;
+    e.preventDefault();
+  },
+  true,
+);
 
 function px(value: number): string {
   return `${value}px`;
+}
+
+/** The picture is made once, when the failure screen opens, and only repainted if the window resizes. */
+let failureShown: HexPicture | null = null;
+
+function paintFailPicture(): void {
+  if (!failureShown || !failPictureContext) return;
+  failPictureContext.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  // Empty columns are transparent, so the last picture must not show through.
+  failPictureContext.clearRect(0, 0, layout.roomWidth, layout.roomHeight);
+  drawHexPicture(failPictureContext, failureShown, layout.tile);
+}
+
+function updateFailure(): void {
+  if (state.status !== "fell" && state.status !== "seen") {
+    if (failureShown) {
+      failureShown = null;
+      failedScreen.hidden = true;
+    }
+    return;
+  }
+  if (failureShown) return;
+  failureShown = hexPicture(ROOM_WIDTH, ROOM_HEIGHT, Math.random);
+  setText(failReason, failureLabel(state.status));
+  failedScreen.hidden = false;
+  paintFailPicture();
 }
 
 function applyLayout(): void {
@@ -85,6 +286,9 @@ function applyLayout(): void {
   pixelScale = size.scale;
   roomCanvas.width = size.width;
   roomCanvas.height = size.height;
+  failPicture.width = size.width;
+  failPicture.height = size.height;
+  paintFailPicture();
 
   const editorPixels = canvasSize({ width: layout.editorWidth, height: layout.editorHeight }, Math.round(window.devicePixelRatio));
   editorScale = editorPixels.scale;
@@ -105,22 +309,35 @@ function setText(target: HTMLElement, text: string): void {
 function updateText(): void {
   const def = roomDef(state.roomNumber);
   setText(titleText, `${def.number} ${def.name}`);
-  setText(hintText, def.hint);
+  setText(hintText, hintShown(progress, state.roomNumber) ? def.hint : "");
   setText(noiseText, `NOISE ${state.noise}`);
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
+  setText(commitNoiseText, state.drawing ? `+${previewCommit(state)?.noise ?? 0}` : "");
   const drawing = state.drawing !== null;
   document.body.classList.toggle("drawing", drawing);
   cancelButton.disabled = !drawing;
+  commitButton.disabled = !drawing;
 }
 
 let lastTime = performance.now();
 function frame(now: number): void {
+  if (screen !== "room") {
+    lastTime = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   // A long gap (a hidden tab, say) must not make the world run ahead.
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
   // Keys pressed while time is frozen must not walk when it restarts.
   state = advance(state, seconds, { dir: walkDirection(walkInput, state.frozen) });
+  if (state.status === "cleared") {
+    showResults();
+    requestAnimationFrame(frame);
+    return;
+  }
   updateText();
+  updateFailure();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (roomContext) drawRoom(roomContext, state, layout.tile);
   editorContext?.setTransform(editorScale, 0, 0, editorScale, 0, 0);
@@ -129,6 +346,8 @@ function frame(now: number): void {
 }
 
 applyLayout();
+renderSound();
+show(typeof opening.screen === "number" ? "room" : "title");
 window.addEventListener("resize", applyLayout);
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());

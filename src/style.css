@@ -164,7 +164,7 @@ body.computer button canvas {
   flex-direction: column;
 }
 
-#ink-text {
+#ink-line {
   margin: 0;
   height: 20px;
   line-height: 20px;
@@ -178,13 +178,19 @@ body.computer button canvas {
   max-width: 100%;
 }
 
+#actions {
+  order: 2;
+  display: flex;
+  gap: 8px;
+  margin: auto 0 8px;
+}
+
+#commit,
 #cancel {
   width: auto;
   min-width: 48px;
   height: 56px;
   padding: 0 8px;
-  order: 2;
-  margin: 0 0 8px;
 }
 
 button:disabled {
@@ -193,23 +199,221 @@ button:disabled {
   color: #436c40;
 }
 
-/* Phone: CANCEL takes the place of the walk buttons while drawing. */
-body.phone #cancel {
+/* Phone: COMMIT and CANCEL take the place of the walk buttons while drawing. */
+body.phone #actions {
   display: none;
 }
 
-body.phone.drawing #cancel {
+body.phone.drawing #actions {
   display: flex;
-  margin: auto 0 8px;
 }
 
 body.phone.drawing #walk {
   display: none;
 }
 
-body.computer #cancel {
+/* Computer: both sit to the right of the editor, one above the other, dimmed when unusable. */
+body.computer #actions {
   grid-column: 3;
   grid-row: 1;
+  flex-direction: column;
+  align-items: flex-start;
   justify-self: start;
   margin: 28px 0 0 8px;
+}
+
+/* Failure screen: over the frozen room, the picture behind and the text on a darkest panel. */
+#room-wrap {
+  position: relative;
+  width: var(--room-w);
+  height: var(--room-h);
+  flex: none;
+}
+
+#failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#failed[hidden] {
+  display: none;
+}
+
+#fail-picture {
+  position: absolute;
+  inset: 0;
+  width: var(--room-w);
+  height: var(--room-h);
+}
+
+#fail-text {
+  position: relative;
+  padding: calc(var(--tile) * 0.5) calc(var(--tile) * 0.75);
+  background: #08281d;
+  border: 2px solid #d8fabd;
+  text-align: center;
+}
+
+#fail-text p {
+  margin: 0;
+}
+
+#fail-title {
+  font-size: calc(var(--room-w) / 22);
+}
+
+#fail-reason {
+  margin-top: calc(var(--tile) * 0.5);
+  font-size: calc(var(--room-w) / 22);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Title and rooms screens. */
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px)
+    calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);
+  text-align: center;
+}
+
+.screen h1,
+.screen h2,
+.screen p {
+  margin: 0;
+}
+
+.screen h1 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 32px;
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+body.computer .screen h1 {
+  font-size: 64px;
+}
+
+.screen h2 {
+  font-size: calc(var(--font) * 2);
+  font-weight: normal;
+}
+
+.tagline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.text-button {
+  width: auto;
+  min-width: 120px;
+  height: 56px;
+  padding: 0 16px;
+}
+
+.text-button:focus-visible,
+.card:focus-visible,
+.icon-button:focus-visible {
+  outline: 4px solid #97c272;
+  outline-offset: 2px;
+}
+
+.icon-button canvas {
+  width: 32px;
+  height: 32px;
+}
+
+#cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+}
+
+body.computer #cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 720px;
+}
+
+.card {
+  width: 100%;
+  height: auto;
+  min-height: 72px;
+  padding: 8px;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.card .medal {
+  padding: 2px 6px;
+  border: 2px solid #d8fabd;
+}
+
+.card .medal.gold {
+  background: #d8fabd;
+  color: #08281d;
+}
+
+.card .medal.silver {
+  /* Half filled: the lower half of the box is solid, between filled gold and outlined bronze. */
+  padding-bottom: 0;
+  border-bottom: 10px solid #d8fabd;
+}
+
+.card.locked {
+  background: #08281d;
+  border-color: #436c40;
+  color: #436c40;
+}
+
+body.computer #commit,
+body.computer #cancel {
+  min-width: 128px;
+}
+
+/* Results screen: the medal is the word in a box. */
+#results {
+  gap: 16px;
+}
+
+#result-medal {
+  padding: 6px 12px;
+  border: 2px solid #d8fabd;
+}
+
+#result-medal.gold {
+  background: #d8fabd;
+  color: #08281d;
+}
+
+/* Half filled: the lower half of the box is solid, and the letters flip colour at the same line to stay readable. */
+#result-medal.silver {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(#d8fabd 50%, #08281d 50%), linear-gradient(#08281d 50%, #d8fabd 50%);
+  background-origin: border-box;
+  -webkit-background-clip: text, border-box;
+  background-clip: text, border-box;
 }

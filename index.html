@@ -10,23 +10,63 @@
     <title>Buffer Overflow</title>
   </head>
   <body>
-    <main id="app">
+    <section id="title" class="screen" hidden>
+      <h1><span>BUFFER</span><span>OVERFLOW</span></h1>
+      <p class="tagline"><span>DRAW SOUND.</span><span>WALK ON IT.</span><span>STAY QUIET.</span></p>
+      <div class="menu">
+        <button id="play" class="text-button" type="button" aria-label="Play">PLAY</button>
+        <button id="open-rooms" class="text-button" type="button" aria-label="Rooms">ROOMS</button>
+        <button class="sound-button icon-button" type="button" aria-label="Sound" aria-pressed="true"><canvas width="16" height="16"></canvas></button>
+      </div>
+    </section>
+    <section id="rooms" class="screen" hidden>
+      <h2>ROOMS</h2>
+      <div id="cards"></div>
+      <div class="menu">
+        <button id="back" class="text-button" type="button" aria-label="Back">BACK</button>
+        <button class="sound-button icon-button" type="button" aria-label="Sound" aria-pressed="true"><canvas width="16" height="16"></canvas></button>
+      </div>
+    </section>
+    <section id="results" class="screen" hidden>
+      <h2>ROOM CLEAR</h2>
+      <p id="result-noise"></p>
+      <p id="result-medal" class="medal"></p>
+      <p id="result-best"></p>
+      <p id="result-time"></p>
+      <p id="result-target"></p>
+      <p id="result-out" hidden>YOU GOT OUT</p>
+      <p id="result-total" hidden></p>
+      <div id="result-buttons" class="menu"></div>
+    </section>
+    <main id="app" hidden>
       <header id="topbar">
         <span id="room-title"></span>
         <span id="noise">NOISE 0</span>
       </header>
       <p id="hint"></p>
-      <canvas id="room" aria-label="The room"></canvas>
+      <div id="room-wrap">
+        <canvas id="room" aria-label="The room"></canvas>
+        <div id="failed" hidden>
+          <canvas id="fail-picture" aria-hidden="true"></canvas>
+          <div id="fail-text" role="alert">
+            <p id="fail-title">BUFFER OVERFLOW</p>
+            <p id="fail-reason"></p>
+          </div>
+        </div>
+      </div>
       <div id="controls">
         <div id="walk">
           <button id="walk-left" type="button" aria-label="Walk left"><canvas width="16" height="16"></canvas></button>
           <button id="walk-right" type="button" aria-label="Walk right"><canvas width="16" height="16"></canvas></button>
         </div>
         <div id="editor-space">
-          <p id="ink-text">INK 0/0</p>
+          <p id="ink-line"><span id="ink-text">INK 0/0</span> <span id="commit-noise"></span></p>
           <canvas id="editor" aria-label="The editor: drag to draw a new wave"></canvas>
         </div>
-        <button id="cancel" type="button" aria-label="Cancel the drawing" disabled>CANCEL</button>
+        <div id="actions">
+          <button id="commit" type="button" aria-label="Commit the drawing" disabled>COMMIT</button>
+          <button id="cancel" type="button" aria-label="Cancel the drawing" disabled>CANCEL</button>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
