@@ -5,9 +5,6 @@ import { TUNING } from "./tuning";
 /** Each of the 16 steps is repeated this many times in the looping buffer. */
 const STEP_REPEAT = 16;
 const CYCLE_LENGTH = 16 * STEP_REPEAT;
-/** C4 E4 G4 C5, 0.12 s each. */
-const CLEAR_NOTES = [261.63, 329.63, 392.0, 523.25];
-const CLEAR_NOTE_SECONDS = 0.12;
 /** A tiny ramp at the end of a sound so it doesn't click. */
 const RELEASE = 0.01;
 
@@ -217,13 +214,13 @@ export function createSound(muted: boolean): Sound {
       const audio = ready();
       if (!audio) return;
       const { ctx, out } = audio;
-      const { gain } = TUNING.sound.clear;
-      CLEAR_NOTES.forEach((frequency, i) => {
-        const start = ctx.currentTime + i * CLEAR_NOTE_SECONDS;
+      const { gain, notes, noteSeconds } = TUNING.sound.clear;
+      notes.forEach((frequency, i) => {
+        const start = ctx.currentTime + i * noteSeconds;
         const source = instrument(ctx, wave, frequency, true);
-        source.connect(envelope(ctx, out, gain, start, CLEAR_NOTE_SECONDS));
+        source.connect(envelope(ctx, out, gain, start, noteSeconds));
         source.start(start);
-        source.stop(start + CLEAR_NOTE_SECONDS);
+        source.stop(start + noteSeconds);
       });
     },
   };

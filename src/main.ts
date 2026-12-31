@@ -234,6 +234,7 @@ setupEditorInput(editorCanvas, {
   release: () => {
     pointerDown = false;
     state = releaseEditor(state);
+    sound.drawing(null);
   },
 });
 function commit(): void {
@@ -279,6 +280,8 @@ function leave(): void {
   if (screen !== "room") return;
   state = pauseOnLeave(state);
   walkInput.release();
+  // Hidden pages get no animation frames, so the frame loop can't stop the tone.
+  sound.drawing(null);
 }
 window.addEventListener("blur", leave);
 document.addEventListener("visibilitychange", () => {
