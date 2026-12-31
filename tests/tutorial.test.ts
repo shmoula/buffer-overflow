@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { freshProgress, recordClear } from "../src/progress";
-import { blinkOn, commitBlinks, handAt, handShown, tutorialActive } from "../src/tutorial";
+import { blinkOn, commitBlinks, handAt, handShown, roomRestarted, tutorialActive } from "../src/tutorial";
 
 describe("tutorial", () => {
   test("shows in room 1 until it has a Best", () => {
@@ -14,7 +14,12 @@ describe("tutorial", () => {
     const fresh = freshProgress();
     expect(handShown(fresh, 1, false)).toBe(true);
     expect(handShown(fresh, 1, true)).toBe(false);
-    expect(handShown(fresh, 1, false)).toBe(true);
+  });
+
+  test("a clock that goes back means the room restarted", () => {
+    expect(roomRestarted(90, 0)).toBe(true);
+    expect(roomRestarted(90, 91)).toBe(false);
+    expect(roomRestarted(0, 0)).toBe(false);
   });
 
   test("COMMIT blinks only while a drawing exists", () => {

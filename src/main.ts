@@ -12,7 +12,7 @@ import { playTarget, recordClear, type Progress } from "./progress";
 import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
-import { blinkOn, commitBlinks, handAt, handShown } from "./tutorial";
+import { blinkOn, commitBlinks, handAt, handShown, roomRestarted } from "./tutorial";
 import { canvasSize } from "./viewport";
 import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
@@ -341,7 +341,7 @@ function frame(now: number): void {
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
   // A restart (Fell, Seen) puts the clock back to 0, which brings the tutorial hand back.
-  if (state.ticks < lastTicks) drawingStarted = false;
+  if (roomRestarted(lastTicks, state.ticks)) drawingStarted = false;
   // Keys pressed while time is frozen must not walk when it restarts.
   if (state.frozen) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });

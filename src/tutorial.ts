@@ -15,6 +15,11 @@ export function tutorialActive(progress: Progress, room: number): boolean {
   return room === 1 && (progress.best[0] ?? null) === null;
 }
 
+/** The room restarted if its clock went back (Fell, Seen or the restart button put it at 0). */
+export function roomRestarted(previousTicks: number, ticks: number): boolean {
+  return ticks < previousTicks;
+}
+
 /** The hand shows until a drawing has been started since the room last started or restarted. */
 export function handShown(progress: Progress, room: number, drawingStarted: boolean): boolean {
   return tutorialActive(progress, room) && !drawingStarted;
@@ -37,6 +42,7 @@ export function blinkOn(seconds: number): boolean {
 export function handAt(seconds: number): { column: number; down: boolean } {
   const t = seconds % (DRAG_SECONDS + PAUSE_SECONDS);
   if (t >= DRAG_SECONDS) return { column: HAND_FIRST_COLUMN, down: false };
-  const column = HAND_FIRST_COLUMN + Math.floor((t / DRAG_SECONDS) * (HAND_LAST_COLUMN - HAND_FIRST_COLUMN + 1) * 0.999999);
+  const count = HAND_LAST_COLUMN - HAND_FIRST_COLUMN + 1;
+  const column = HAND_FIRST_COLUMN + Math.min(count - 1, Math.floor((t / DRAG_SECONDS) * count));
   return { column, down: true };
 }
