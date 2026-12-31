@@ -223,10 +223,14 @@ function pause(): void {
 }
 function resume(): void {
   state = resumeGame(state);
+  // A key pressed while paused must be pressed again to walk.
+  walkInput.release();
   lastTime = performance.now();
 }
 function restart(): void {
   state = restartRoom(state);
+  // A drawing started at tick 0 would not look like a restart to the frame loop.
+  drawingStarted = false;
   walkInput.release();
 }
 element("#pause").addEventListener("click", pause);
@@ -253,6 +257,10 @@ function checkSideways(): void {
   if (now === sideways) return;
   sideways = now;
   turnScreen.hidden = !now;
+  // The prompt only blocks the pointer, so the screens under it must also be out of reach of the keyboard.
+  for (const covered of [titleScreen, roomsScreen, gameScreen, resultsScreen, pausedScreen]) covered.inert = now;
+  if (now) (document.activeElement as HTMLElement | null)?.blur();
+  else if (state.paused && !pausedScreen.hidden) resumeButton.focus();
   // Turning it back leaves PAUSED (if a room was being played) or the screen the player was on.
   if (now) leave();
 }
@@ -373,7 +381,7 @@ if (restartSymbol) drawRestart(restartSymbol);
 function syncPaused(): void {
   const wasHidden = pausedScreen.hidden;
   pausedScreen.hidden = !state.paused;
-  gameScreen.inert = state.paused;
+  gameScreen.inert = state.paused || sideways;
   if (wasHidden && state.paused) resumeButton.focus();
   if (!wasHidden && !state.paused) (document.activeElement as HTMLElement | null)?.blur();
 }
