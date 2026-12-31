@@ -88,6 +88,8 @@ let drawingStarted = false;
 function openRoom(room: number): void {
   state = startRoom(room);
   drawingStarted = false;
+  // The last room's clock must not look like a restart in the first frame of this one.
+  last = { ticks: state.ticks, status: state.status };
   show("room");
 }
 
