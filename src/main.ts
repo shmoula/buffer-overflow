@@ -8,11 +8,12 @@ import { setupEditorInput } from "./editor-input";
 import { failureLabel, hexPicture, type HexPicture } from "./failure";
 import { drawArrow, drawEditor, drawHexPicture, drawRoom, drawSpeaker } from "./render";
 import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
-import { playTarget, type Progress } from "./progress";
+import { playTarget, recordClear, type Progress } from "./progress";
+import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
 import { canvasSize } from "./viewport";
-import { advance, startRoom, type WorldState } from "./world";
+import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
 function element<T extends HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector);
@@ -55,12 +56,13 @@ const opening = openingScreen(window.location.search, loadProgress(storage()));
 let progress: Progress = opening.progress;
 if (opening.screen !== "title") saveProgress(storage(), progress);
 
-type Screen = "title" | "rooms" | "room";
+type Screen = "title" | "rooms" | "room" | "results";
 let screen: Screen = "title";
 let state: WorldState = startRoom(typeof opening.screen === "number" ? opening.screen : 1);
 const titleScreen = element("#title");
 const roomsScreen = element("#rooms");
 const gameScreen = element("#app");
+const resultsScreen = element("#results");
 const cardsBox = element("#cards");
 const soundButtons = [...document.querySelectorAll<HTMLButtonElement>(".sound-button")];
 
@@ -69,6 +71,7 @@ function show(next: Screen): void {
   titleScreen.hidden = next !== "title";
   roomsScreen.hidden = next !== "rooms";
   gameScreen.hidden = next !== "room";
+  resultsScreen.hidden = next !== "results";
   if (next === "rooms") renderCards();
   if (next === "room") {
     // Sizes are only known once the room is visible.
@@ -81,6 +84,42 @@ function show(next: Screen): void {
 function openRoom(room: number): void {
   state = startRoom(room);
   show("room");
+}
+
+function showResults(): void {
+  const room = state.roomNumber;
+  progress = recordClear(progress, room, state.noise);
+  saveProgress(storage(), progress);
+  const view = resultsView(progress, room, state.noise, clockSeconds(state));
+  element("#result-noise").textContent = view.noise;
+  const medal = element("#result-medal");
+  medal.textContent = view.medal.toUpperCase();
+  medal.className = `medal ${view.medal}`;
+  element("#result-best").textContent = view.best;
+  element("#result-time").textContent = view.time;
+  element("#result-target").textContent = view.target;
+  element("#result-out").hidden = !view.gotOut;
+  const total = element("#result-total");
+  total.hidden = view.total === null;
+  total.textContent = view.total ?? "";
+  const actions: Record<string, () => void> = {
+    retry: () => openRoom(room),
+    next: () => openRoom(room + 1),
+    rooms: () => show("rooms"),
+  };
+  element("#result-buttons").replaceChildren(
+    ...view.buttons.map((spec) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "text-button";
+      button.textContent = spec.text;
+      button.setAttribute("aria-label", spec.label);
+      button.addEventListener("click", () => actions[spec.id]?.());
+      return button;
+    }),
+  );
+  show("results");
+  element<HTMLButtonElement>("#result-buttons button").focus();
 }
 
 function renderCards(): void {
@@ -171,6 +210,11 @@ const swallowed = new Set<string>();
 window.addEventListener(
   "keydown",
   (e) => {
+    // A key held through the clear must not auto-repeat into the focused results button.
+    if (screen === "results" && e.repeat && COMMIT_KEYS.has(e.code)) {
+      e.preventDefault();
+      return;
+    }
     if (screen !== "room") return;
     if (e.key === "Escape" && state.drawing) {
       e.preventDefault();
@@ -265,7 +309,7 @@ function setText(target: HTMLElement, text: string): void {
 function updateText(): void {
   const def = roomDef(state.roomNumber);
   setText(titleText, `${def.number} ${def.name}`);
-  setText(hintText, def.hint);
+  setText(hintText, hintShown(progress, state.roomNumber) ? def.hint : "");
   setText(noiseText, `NOISE ${state.noise}`);
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
   setText(commitNoiseText, state.drawing ? `+${previewCommit(state)?.noise ?? 0}` : "");
@@ -288,6 +332,11 @@ function frame(now: number): void {
   // Keys pressed while time is frozen must not walk when it restarts.
   if (state.frozen) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });
+  if (state.status === "cleared") {
+    showResults();
+    requestAnimationFrame(frame);
+    return;
+  }
   updateText();
   updateFailure();
   roomContext?.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
