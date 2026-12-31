@@ -15,9 +15,18 @@ export function tutorialActive(progress: Progress, room: number): boolean {
   return room === 1 && (progress.best[0] ?? null) === null;
 }
 
-/** The room restarted if its clock went back (Fell, Seen or the restart button put it at 0). */
-export function roomRestarted(previousTicks: number, ticks: number): boolean {
-  return ticks < previousTicks;
+export interface RoomMoment {
+  ticks: number;
+  status: "playing" | "fell" | "seen" | "cleared";
+}
+
+/**
+ * The room restarted if it went from a failure back to playing (Fell and Seen restart inside one
+ * step, and the clock may already be back near 0), or if its clock went back.
+ */
+export function roomRestarted(previous: RoomMoment, now: RoomMoment): boolean {
+  const wasFailed = previous.status === "fell" || previous.status === "seen";
+  return (wasFailed && now.status === "playing") || now.ticks < previous.ticks;
 }
 
 /** The hand shows until a drawing has been started since the room last started or restarted. */

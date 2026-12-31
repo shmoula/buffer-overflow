@@ -12,7 +12,7 @@ import { playTarget, recordClear, type Progress } from "./progress";
 import { hintShown, resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
-import { blinkOn, commitBlinks, handAt, handShown, roomRestarted } from "./tutorial";
+import { blinkOn, commitBlinks, handAt, handShown, roomRestarted, type RoomMoment } from "./tutorial";
 import { canvasSize } from "./viewport";
 import { advance, clockSeconds, startRoom, type WorldState } from "./world";
 
@@ -330,7 +330,7 @@ function updateText(): void {
 }
 
 let lastTime = performance.now();
-let lastTicks = 0;
+let last: RoomMoment = { ticks: 0, status: "playing" };
 function frame(now: number): void {
   if (screen !== "room") {
     lastTime = now;
@@ -340,12 +340,12 @@ function frame(now: number): void {
   // A long gap (a hidden tab, say) must not make the world run ahead.
   const seconds = Math.min((now - lastTime) / 1000, 0.25);
   lastTime = now;
-  // A restart (Fell, Seen) puts the clock back to 0, which brings the tutorial hand back.
-  if (roomRestarted(lastTicks, state.ticks)) drawingStarted = false;
   // Keys pressed while time is frozen must not walk when it restarts.
   if (state.frozen) walkInput.release();
   state = advance(state, seconds, { dir: walkInput.dir() });
-  lastTicks = state.ticks;
+  // A restart (Fell, Seen) happens inside the step, so compare with the end of the last frame.
+  if (roomRestarted(last, state)) drawingStarted = false;
+  last = { ticks: state.ticks, status: state.status };
   if (state.status === "cleared") {
     showResults();
     requestAnimationFrame(frame);

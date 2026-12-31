@@ -17,9 +17,15 @@ describe("tutorial", () => {
   });
 
   test("a clock that goes back means the room restarted", () => {
-    expect(roomRestarted(90, 0)).toBe(true);
-    expect(roomRestarted(90, 91)).toBe(false);
-    expect(roomRestarted(0, 0)).toBe(false);
+    expect(roomRestarted({ ticks: 90, status: "playing" }, { ticks: 0, status: "playing" })).toBe(true);
+    expect(roomRestarted({ ticks: 90, status: "playing" }, { ticks: 91, status: "playing" })).toBe(false);
+    expect(roomRestarted({ ticks: 0, status: "playing" }, { ticks: 0, status: "playing" })).toBe(false);
+  });
+
+  test("a failure that goes back to playing is a restart, even when the clock was already near 0", () => {
+    expect(roomRestarted({ ticks: 0, status: "fell" }, { ticks: 0, status: "playing" })).toBe(true);
+    expect(roomRestarted({ ticks: 5, status: "seen" }, { ticks: 0, status: "playing" })).toBe(true);
+    expect(roomRestarted({ ticks: 5, status: "seen" }, { ticks: 5, status: "seen" })).toBe(false);
   });
 
   test("COMMIT blinks only while a drawing exists", () => {
