@@ -53,14 +53,15 @@ function setColumn(wave: readonly number[], column: number, wanted: number, ink:
 
 /** Can the editor take a press now? Not while locked, failed or cleared. */
 function canDraw(state: WorldState): boolean {
-  if (state.status !== "playing" || state.lock > 0) return false;
+  if (state.status !== "playing" || state.paused || state.lock > 0) return false;
   return state.drawing !== null || !state.frozen;
 }
 
 /** Move the pointer to `column` at `level`, filling in the columns skipped since the last point. */
 export function dragEditor(state: WorldState, column: number, level: number): WorldState {
   const drawing = state.drawing;
-  if (!drawing) return state;
+  // A drag that was already going when the game paused must not keep changing the drawing.
+  if (!drawing || state.paused) return state;
   const ink = roomDef(state.roomNumber).ink;
   const occupied = occupiedColumn(state.x);
   const step = drawing.last !== null && column < drawing.last ? -1 : 1;

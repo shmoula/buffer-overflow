@@ -386,6 +386,44 @@ export function drawArrow(canvas: HTMLCanvasElement, direction: -1 | 1, keyCap: 
   }
 }
 
+/** The pause symbol (two bars) on a 16 × 16 canvas. */
+export function drawPause(canvas: HTMLCanvasElement): void {
+  canvas.width = ARROW_SIZE;
+  canvas.height = ARROW_SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, ARROW_SIZE, ARROW_SIZE);
+  ctx.fillStyle = LIGHTEST;
+  ctx.fillRect(4, 3, 3, 10);
+  ctx.fillRect(9, 3, 3, 10);
+}
+
+/** The restart symbol (a circular arrow) on a 16 × 16 canvas. */
+export function drawRestart(canvas: HTMLCanvasElement): void {
+  canvas.width = ARROW_SIZE;
+  canvas.height = ARROW_SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, ARROW_SIZE, ARROW_SIZE);
+  ctx.fillStyle = LIGHTEST;
+  // A ring open at the top right, with an arrow head pointing clockwise.
+  ctx.fillRect(6, 3, 4, 1);
+  ctx.fillRect(4, 4, 2, 1);
+  ctx.fillRect(3, 5, 1, 2);
+  ctx.fillRect(2, 7, 1, 2);
+  ctx.fillRect(3, 9, 1, 2);
+  ctx.fillRect(4, 11, 2, 1);
+  ctx.fillRect(6, 12, 4, 1);
+  ctx.fillRect(10, 11, 2, 1);
+  ctx.fillRect(12, 9, 1, 2);
+  ctx.fillRect(13, 7, 1, 2);
+  // Arrow head at the top right.
+  ctx.fillRect(10, 1, 1, 5);
+  ctx.fillRect(11, 2, 1, 3);
+  ctx.fillRect(12, 3, 1, 1);
+  ctx.fillRect(9, 3, 1, 1);
+}
+
 /** The speaker symbol on a 16 × 16 canvas, with a cross when the sound is off. */
 export function drawSpeaker(canvas: HTMLCanvasElement, on: boolean): void {
   canvas.width = ARROW_SIZE;
