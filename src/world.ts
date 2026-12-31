@@ -162,6 +162,11 @@ function lightStep(state: WorldState, terrain: Terrain): WorldState {
   return { ...state, litTicks };
 }
 
+/** Whether the hacker cannot walk now: a drawing, PAUSED, the failure screen or a cleared room. */
+export function isStopped(state: WorldState): boolean {
+  return state.frozen || state.paused || state.status !== "playing";
+}
+
 /** Advance by `seconds` of real time, in whole steps of 1/60 s. A frozen world ignores the time. */
 export function advance(state: WorldState, seconds: number, input: WorldInput): WorldState {
   if (state.frozen || state.paused) return state;
