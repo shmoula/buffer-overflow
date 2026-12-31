@@ -167,6 +167,7 @@ function renderCards(): void {
 function renderSound(): void {
   for (const button of soundButtons) {
     button.setAttribute("aria-pressed", String(!progress.mute));
+    button.setAttribute("aria-label", progress.mute ? "Sound off" : "Sound on");
     const symbol = button.querySelector("canvas");
     if (symbol) drawSpeaker(symbol, !progress.mute);
   }

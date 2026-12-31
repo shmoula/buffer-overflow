@@ -68,9 +68,16 @@ export function createSound(muted: boolean): Sound {
   }
 
   /** A looping source that plays the wave at `frequency`, or a plain square tone when the wave is flat. */
-  function instrument(ctx: AudioContext, wave: readonly number[], frequency: number): AudioScheduledSourceNode {
+  function instrument(
+    ctx: AudioContext,
+    wave: readonly number[],
+    frequency: number,
+    squareWhenFlat: boolean,
+  ): AudioScheduledSourceNode {
     const samples = waveSamples(wave);
     if (samples.every((s) => s === 0)) {
+      // A flat wave makes no tone. Only the room clear tune uses a plain square instead.
+      if (!squareWhenFlat) return ctx.createBufferSource();
       const square = ctx.createOscillator();
       square.type = "square";
       square.frequency.value = frequency;
@@ -146,7 +153,7 @@ export function createSound(muted: boolean): Sound {
       if (!audio) return;
       const { ctx, out } = audio;
       stopDrawing();
-      const source = instrument(ctx, wave, TUNING.sound.drawing.frequency);
+      const source = instrument(ctx, wave, TUNING.sound.drawing.frequency, false);
       const gain = ctx.createGain();
       gain.gain.value = TUNING.sound.drawing.gain;
       source.connect(gain);
@@ -161,7 +168,7 @@ export function createSound(muted: boolean): Sound {
       const { ctx, out } = audio;
       const now = ctx.currentTime;
       const { gain, fadeSeconds } = TUNING.sound.commit;
-      const source = instrument(ctx, wave, TUNING.sound.drawing.frequency);
+      const source = instrument(ctx, wave, TUNING.sound.drawing.frequency, false);
       const node = ctx.createGain();
       node.gain.setValueAtTime(gain, now);
       node.gain.linearRampToValueAtTime(0, now + fadeSeconds);
@@ -215,7 +222,7 @@ export function createSound(muted: boolean): Sound {
       const { gain } = TUNING.sound.clear;
       CLEAR_NOTES.forEach((frequency, i) => {
         const start = ctx.currentTime + i * CLEAR_NOTE_SECONDS;
-        const source = instrument(ctx, wave, frequency);
+        const source = instrument(ctx, wave, frequency, true);
         source.connect(envelope(ctx, out, gain, start, CLEAR_NOTE_SECONDS));
         source.start(start);
         source.stop(start + CLEAR_NOTE_SECONDS);
