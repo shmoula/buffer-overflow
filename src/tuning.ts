@@ -40,6 +40,6 @@ export const TUNING = {
     /** (tune) Falling tone when fell. */
     fell: { type: "square", fromFrequency: 440, toFrequency: 110, seconds: 0.5, gain: 0.15 },
     /** (tune) Room clear tune. */
-    clear: { gain: 0.2 },
+    clear: { gain: 0.2, notes: [261.63, 329.63, 392.0, 523.25], noteSeconds: 0.12 },
   },
 } as const;

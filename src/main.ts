@@ -1,5 +1,7 @@
 import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
+import { createSound, type Sound } from "./audio";
+import { hearsCommit } from "./drone";
 import { setupWalkInput, walkDirection } from "./input";
 import { layoutFor, type Layout } from "./layout";
 import { commitDrawing, previewCommit } from "./commit";
@@ -85,6 +87,7 @@ function show(next: Screen): void {
     lastTime = performance.now();
   }
   walkInput.release();
+  sound.drawing(null);
 }
 
 /** Tutorial: whether a drawing was started since the room last started or restarted. */
@@ -100,6 +103,8 @@ function openRoom(room: number): void {
 
 function showResults(): void {
   const room = state.roomNumber;
+  sound.drawing(null);
+  sound.roomClear(state.wave);
   progress = recordClear(progress, room, state.noise);
   saveProgress(storage(), progress);
   const view = resultsView(progress, room, state.noise, clockSeconds(state));
@@ -162,18 +167,36 @@ function renderCards(): void {
 function renderSound(): void {
   for (const button of soundButtons) {
     button.setAttribute("aria-pressed", String(!progress.mute));
+    button.setAttribute("aria-label", progress.mute ? "Sound off" : "Sound on");
     const symbol = button.querySelector("canvas");
     if (symbol) drawSpeaker(symbol, !progress.mute);
   }
 }
 
-for (const button of soundButtons) {
-  button.addEventListener("click", () => {
-    progress = { ...progress, mute: !progress.mute };
-    saveProgress(storage(), progress);
-    renderSound();
-  });
+const sound: Sound = createSound(progress.mute);
+
+function toggleSound(): void {
+  progress = { ...progress, mute: !progress.mute };
+  saveProgress(storage(), progress);
+  sound.setMuted(progress.mute);
+  // Turning sound on is a tap, so audio may start now.
+  sound.unlock();
+  renderSound();
 }
+for (const button of soundButtons) button.addEventListener("click", toggleSound);
+
+// Audio may only start on a tap or key press, and iPhone stops it when the app is left.
+for (const type of ["pointerdown", "touchend", "keydown"] as const) {
+  window.addEventListener(type, () => sound.unlock(), { capture: true });
+}
+window.addEventListener("focus", () => sound.unlock());
+window.addEventListener("pageshow", () => sound.unlock());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) sound.unlock();
+});
+
+/** Whether the pointer is down in the editor, for the drawing tone. */
+let pointerDown = false;
 element("#play").addEventListener("click", () => {
   const target = playTarget(progress);
   if (target === "rooms") show("rooms");
@@ -198,7 +221,10 @@ setupEditorInput(editorCanvas, {
   layout: () => layout,
   press: (column, level) => {
     state = pressEditor(state, column, level);
-    if (state.drawing) drawingStarted = true;
+    if (state.drawing) {
+      drawingStarted = true;
+      pointerDown = true;
+    }
     // Anything held while time stops must be pressed again. A press the editor ignored (locked) stops nothing.
     if (state.frozen) walkInput.release();
   },
@@ -206,11 +232,21 @@ setupEditorInput(editorCanvas, {
     state = dragEditor(state, column, level);
   },
   release: () => {
+    pointerDown = false;
     state = releaseEditor(state);
+    sound.drawing(null);
   },
 });
 function commit(): void {
+  const preview = previewCommit(state);
+  const wave = state.drawing?.wave;
+  const listens = preview !== null && state.drone !== null && hearsCommit(state.drone, preview.source, preview.reach);
   state = commitDrawing(state);
+  // A paused or unchanged commit does nothing, so it makes no sound.
+  if (preview && wave && !state.drawing) {
+    sound.commit(wave, preview.noise);
+    if (listens) sound.listenerHeard();
+  }
   walkInput.release();
 }
 
@@ -244,6 +280,8 @@ function leave(): void {
   if (screen !== "room") return;
   state = pauseOnLeave(state);
   walkInput.release();
+  // Hidden pages get no animation frames, so the frame loop can't stop the tone.
+  sound.drawing(null);
 }
 window.addEventListener("blur", leave);
 document.addEventListener("visibilitychange", () => {
@@ -276,6 +314,11 @@ window.addEventListener(
     // A key held through the clear must not auto-repeat into the focused results button.
     if (screen === "results" && e.repeat && COMMIT_KEYS.has(e.code)) {
       e.preventDefault();
+      return;
+    }
+    if (e.code === "KeyM" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (!e.repeat && !sideways) toggleSound();
       return;
     }
     if (screen !== "room" || sideways) return;
@@ -423,6 +466,10 @@ function frame(now: number): void {
   syncPaused();
   // A restart (Fell, Seen) happens inside the step, so compare with the end of the last frame.
   if (roomRestarted(last, state)) drawingStarted = false;
+  if (last.status === "playing" && state.status === "seen") sound.seen();
+  if (last.status === "playing" && state.status === "fell") sound.fell();
+  // The drawing tone sounds only while the pointer is down in a drawing that is not paused.
+  sound.drawing(pointerDown && state.drawing && !state.paused ? state.drawing.wave : null);
   last = { ticks: state.ticks, status: state.status };
   if (state.status === "cleared") {
     showResults();
