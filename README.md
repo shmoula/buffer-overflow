@@ -53,7 +53,7 @@ testing on real phones comes next.
 
 ## Quick start
 
-Requires Node.js 22.18+, 24 or 26+.
+Requires Node.js 22 (22.18 or later), 24, or 26 and newer. Versions 23 and 25 are not supported.
 
 ```bash
 npm ci
