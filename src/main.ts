@@ -1,10 +1,10 @@
 import "@fontsource/press-start-2p/latin-400.css";
 import "./style.css";
 import { createSound, type Sound } from "./audio";
-import { hearsCommit } from "./drone";
 import { setupWalkInput, walkDirection } from "./input";
 import { layoutFor, type Layout } from "./layout";
 import { commitDrawing, previewCommit } from "./commit";
+import { commitSounds, failureSound } from "./sound-triggers";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
 import { setupEditorInput } from "./editor-input";
 import { failureLabel, hexPicture, type HexPicture } from "./failure";
@@ -242,15 +242,11 @@ setupEditorInput(editorCanvas, {
   },
 });
 function commit(): void {
-  const preview = previewCommit(state);
-  const wave = state.drawing?.wave;
-  const listens = preview !== null && state.drone !== null && hearsCommit(state.drone, preview.source, preview.reach);
+  const before = state;
   state = commitDrawing(state);
-  // A paused or unchanged commit does nothing, so it makes no sound.
-  if (preview && wave && !state.drawing) {
-    sound.commit(wave, preview.noise);
-    if (listens) sound.listenerHeard();
-  }
+  const sounds = commitSounds(before, state);
+  if (sounds.commit) sound.commit(sounds.commit.wave, sounds.commit.noise);
+  if (sounds.listenerHeard) sound.listenerHeard();
   walkInput.release();
 }
 
@@ -472,8 +468,9 @@ function frame(now: number): void {
   // A restart (Fell, Seen) happens inside the step, so compare with the end of the last frame.
   if (roomRestarted(last, state)) drawingStarted = false;
   if (attemptEnded(last.status, state.status)) failedTries = countFailedTry(failedTries, state.roomNumber);
-  if (last.status === "playing" && state.status === "seen") sound.seen();
-  if (last.status === "playing" && state.status === "fell") sound.fell();
+  const failure = failureSound(last.status, state.status);
+  if (failure === "seen") sound.seen();
+  if (failure === "fell") sound.fell();
   // The drawing tone sounds only while the pointer is down in a drawing that is not paused.
   sound.drawing(pointerDown && state.drawing && !state.paused ? state.drawing.wave : null);
   last = { ticks: state.ticks, status: state.status };

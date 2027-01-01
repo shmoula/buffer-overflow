@@ -1,10 +1,8 @@
 /** Drone rules: a listener hears commits and goes to look; a sentry never reacts. Positions are in tiles. */
 import type { Drone } from "./light";
 import type { DroneDef, Facing } from "./room";
+import { EPSILON } from "./epsilon";
 import { TUNING } from "./tuning";
-
-/** Absorbs float error at the edge of the reach and when timers are added up. */
-const EPSILON = 1e-6;
 
 export type DroneMode = "hover" | "heard" | "fly" | "look" | "return";
 
