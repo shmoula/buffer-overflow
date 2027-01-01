@@ -4,6 +4,7 @@
  */
 import { startDrone, stepDrone, type DroneState } from "./drone";
 import type { Drawing } from "./editor";
+import { EPSILON } from "./epsilon";
 import { isHeadLit } from "./light";
 import { TUNING } from "./tuning";
 import { roomDef, roomTerrain, type Facing, type Terrain } from "./room";
@@ -18,8 +19,6 @@ export const CHANGE_TICKS = 12;
 const FAIL_TICKS = Math.round(FAIL_SECONDS / STEP);
 /** Lit steps in a row that make the hacker Seen. */
 const SEEN_TICKS = Math.round(TUNING.seenSeconds / STEP);
-/** Guards against float drift when frame times are added up. */
-const EPSILON = 1e-6;
 
 export interface WorldState {
   roomNumber: number;

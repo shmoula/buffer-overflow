@@ -125,8 +125,7 @@ function drawLight(ctx: CanvasRenderingContext2D, state: WorldState, tile: numbe
 function drawDrone(ctx: CanvasRenderingContext2D, state: WorldState, tile: number): void {
   const drone = state.drone;
   if (!drone) return;
-  const def = roomDef(state.roomNumber).drone;
-  const listener = def?.kind === "listener";
+  const listener = drone.kind === "listener";
   const u = tile / 10;
   // Only the picture bobs: a listener moves by up to one pixel-unit, a sentry is perfectly still.
   const bob = listener ? Math.round(Math.sin(state.ticks / 15)) * u : 0;
