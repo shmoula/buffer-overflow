@@ -53,7 +53,7 @@ testing on real phones comes next.
 
 ## Quick start
 
-Requires Node.js 22.13+, 24 or 26+.
+Requires Node.js 22.18+, 24 or 26+.
 
 ```bash
 npm ci
@@ -62,7 +62,8 @@ npm test         # game-rule tests, including a solution for every room
 npm run build    # static site in dist/
 ```
 
-Add `?room=3` to the address to open a room directly, from 1 to 6.
+Add `?room=3` to the address to open a room directly, from 1 to 6. This also unlocks
+the rooms up to that one in your saved progress.
 
 ## How it's built
 

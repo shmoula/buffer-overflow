@@ -10,7 +10,7 @@ and device you used.
 
 ## Development setup
 
-Requires Node.js 22.13 or later on the 22 line, 24, or 26 and newer.
+Requires Node.js 22.18 or later on the 22 line, 24, or 26 and newer.
 
 ```bash
 npm ci
