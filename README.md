@@ -51,7 +51,9 @@ Get the hacker to the door without falling into a hole or being seen.
 The hacker climbs one step at a time. Anything higher is a wall.
 
 On a phone the game is played upright. It has been played on a computer so far;
-testing on real phones comes next.
+testing on real phones comes next. For a phone, use the
+[plain version on GitHub Pages](https://shmoula.github.io/buffer-overflow/): it fills the
+screen, and you can add it to your home screen.
 
 ## Quick start
 
@@ -81,6 +83,13 @@ how far noise carries, is in [`src/tuning.ts`](src/tuning.ts).
 - [Spec of the first version](https://github.com/shmoula/buffer-overflow/issues/1)
   and the [changes after the first playtest](https://github.com/shmoula/buffer-overflow/issues/37).
   Both contain the solutions.
+
+## Deployment
+
+Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+checks, build, and publish `dist/` to GitHub Pages. In a fresh fork, first enable
+Pages and pick **GitHub Actions** as the source under **Settings → Pages**. The
+itch.io version is uploaded by hand.
 
 ## Contributing
 
