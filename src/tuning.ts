@@ -25,6 +25,8 @@ export const TUNING = {
   lookSeconds: 2,
   /** (tune) Silver target (noise) for rooms 1 to 6. */
   silverTargets: [8, 10, 4, 28, 16, 12],
+  /** (tune) Failed tries in a room before hint 2 and before hint 3. */
+  hintSteps: [3, 6],
   /** (tune) Sound. Gains are Web Audio gain values from 0 to 1. */
   sound: {
     /** (tune) Steady tone while drawing. */

@@ -26,7 +26,8 @@ export interface RoomDef {
   ink: number;
   drone: DroneDef | null;
   gold: number;
-  hint: string;
+  /** Hint 1, then the clearer ones that failed tries unlock. */
+  hints: readonly string[];
   doorTile: number;
   /** Tile of the data, or null when the room has none. */
   dataTile: number | null;
@@ -46,12 +47,12 @@ function wave(digits: string): number[] {
 const LEFT = -1;
 
 export const ROOMS: readonly RoomDef[] = [
-  { number: 1, name: "BRIDGE", wave: wave("1111110000111111"), leftLedge: 1, rightLedge: 1, ink: 16, drone: null, gold: 4, hint: "DRAW TO FILL THE HOLE", doorTile: 22, dataTile: null },
-  { number: 2, name: "LIFT", wave: wave("1111111111111111"), leftLedge: 1, rightLedge: 6, ink: 28, drone: null, gold: 4, hint: "STEPS OF 1 ONLY", doorTile: 22, dataTile: null },
-  { number: 3, name: "EARS", wave: wave("1111111111111111"), leftLedge: 1, rightLedge: 1, ink: 24, drone: { kind: "listener", x: 14, facing: LEFT }, gold: 1, hint: "IT HEARS YOU. USE THAT.", doorTile: 22, dataTile: null },
-  { number: 4, name: "CARRY", wave: wave("0000000000000000"), leftLedge: 1, rightLedge: 1, ink: 10, drone: null, gold: 22, hint: "16 HOLES. 10 INK.", doorTile: 22, dataTile: null },
-  { number: 5, name: "SHADOW", wave: wave("1111111111111111"), leftLedge: 1, rightLedge: 1, ink: 28, drone: { kind: "sentry", x: 18, facing: LEFT }, gold: 11, hint: "IT'S DEAF. MAKE SHADE.", doorTile: 22, dataTile: null },
-  { number: 6, name: "HEIST", wave: wave("1111110000111111"), leftLedge: 1, rightLedge: 1, ink: 24, drone: { kind: "listener", x: 15, facing: LEFT }, gold: 6, hint: "GRAB DATA. GET BACK.", doorTile: 1, dataTile: 22 },
+  { number: 1, name: "BRIDGE", wave: wave("1111110000111111"), leftLedge: 1, rightLedge: 1, ink: 16, drone: null, gold: 4, hints: ["DRAW TO FILL THE HOLE"], doorTile: 22, dataTile: null },
+  { number: 2, name: "LIFT", wave: wave("1111111111111111"), leftLedge: 1, rightLedge: 6, ink: 28, drone: null, gold: 4, hints: ["STEPS OF 1 ONLY", "BUILD STAIRS TO CLIMB", "OR RIDE A RISING BLOCK"], doorTile: 22, dataTile: null },
+  { number: 3, name: "EARS", wave: wave("1111111111111111"), leftLedge: 1, rightLedge: 1, ink: 24, drone: { kind: "listener", x: 14, facing: LEFT }, gold: 1, hints: ["IT HEARS YOU. USE THAT.", "NOISE LURES IT.", "IT TURNS TO NOISE. RUN."], doorTile: 22, dataTile: null },
+  { number: 4, name: "CARRY", wave: wave("0000000000000000"), leftLedge: 1, rightLedge: 1, ink: 10, drone: null, gold: 22, hints: ["16 HOLES. 10 INK.", "LOWER GROUND = INK BACK", "LET GO OF OLD GROUND"], doorTile: 22, dataTile: null },
+  { number: 5, name: "SHADOW", wave: wave("1111111111111111"), leftLedge: 1, rightLedge: 1, ink: 28, drone: { kind: "sentry", x: 18, facing: LEFT }, gold: 11, hints: ["IT'S DEAF. MAKE SHADE.", "TALL BLOCKS STOP LIGHT", "MOVE, THEN SHADE AGAIN"], doorTile: 22, dataTile: null },
+  { number: 6, name: "HEIST", wave: wave("1111110000111111"), leftLedge: 1, rightLedge: 1, ink: 24, drone: { kind: "listener", x: 15, facing: LEFT }, gold: 6, hints: ["GRAB DATA. GET BACK.", "LURE IT, THEN FILL", "LURE IT AGAIN TO LEAVE"], doorTile: 1, dataTile: 22 },
 ];
 
 export function roomDef(number: number): RoomDef {

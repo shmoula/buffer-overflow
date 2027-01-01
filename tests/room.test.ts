@@ -46,7 +46,7 @@ describe("rooms", () => {
       "5 SHADOW",
       "6 HEIST",
     ]);
-    expect(ROOMS.map((r) => r.hint)).toEqual([
+    expect(ROOMS.map((r) => r.hints[0])).toEqual([
       "DRAW TO FILL THE HOLE",
       "STEPS OF 1 ONLY",
       "IT HEARS YOU. USE THAT.",
@@ -54,6 +54,7 @@ describe("rooms", () => {
       "IT'S DEAF. MAKE SHADE.",
       "GRAB DATA. GET BACK.",
     ]);
+    expect(ROOMS.map((r) => r.hints.length)).toEqual([1, 3, 3, 3, 3, 3]);
   });
 
   test("starting waves", () => {

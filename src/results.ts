@@ -46,8 +46,3 @@ export function resultsView(progress: Progress, room: number, noise: number, sec
     buttons,
   };
 }
-
-/** A room's hint line isn't shown once that room has been cleared. */
-export function hintShown(progress: Progress, room: number): boolean {
-  return (progress.best[room - 1] ?? null) === null;
-}
