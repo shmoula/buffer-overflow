@@ -5,6 +5,8 @@
 
 **Draw sound. Walk on it. Stay quiet.**
 
+**[Play it in your browser on itch.io](https://shmoula.itch.io/buffer-overflow)**. Free, no install, no signup.
+
 A pixel-art stealth puzzle for the browser. You draw a sound wave, and the wave
 becomes the ground your hacker walks on. Every change to the ground makes noise,
 and the drones overhead are listening.
