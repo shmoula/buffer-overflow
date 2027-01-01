@@ -14,14 +14,11 @@ export interface Progress {
 
 export const ROOM_COUNT = ROOMS.length;
 
-/** The sum of all gold targets: 48. */
-export const GOLD_TOTAL = ROOMS.reduce((sum, room) => sum + room.gold, 0);
-
 export function freshProgress(): Progress {
   return { best: Array<number | null>(ROOM_COUNT).fill(null), unlocked: 1, mute: false };
 }
 
-function silverTarget(room: number): number {
+export function silverTarget(room: number): number {
   const target = TUNING.silverTargets[room - 1];
   if (target === undefined) throw new Error(`No room ${room}`);
   return target;
@@ -55,23 +52,14 @@ export function playTarget(progress: Progress): number | "rooms" {
   return "rooms";
 }
 
-/** The line on the results screen, from this run's noise. */
-export function nextTarget(room: number, noise: number): string {
-  const medal = medalFor(room, noise);
-  if (medal === "gold") return "GOLD REACHED";
-  if (medal === "silver") return `GOLD ${roomDef(room).gold}`;
-  return `SILVER ${silverTarget(room)}`;
-}
-
-/** The sum of all bests, or null until all six rooms are cleared. */
-export function totalScore(progress: Progress): number | null {
-  let total = 0;
-  for (let room = 0; room < ROOM_COUNT; room++) {
-    const best = progress.best[room];
-    if (best === null || best === undefined) return null;
-    total += best;
+/** How many rooms have a Best that earns gold. */
+export function goldRooms(progress: Progress): number {
+  let count = 0;
+  for (let room = 1; room <= ROOM_COUNT; room++) {
+    const best = progress.best[room - 1] ?? null;
+    if (best !== null && medalFor(room, best) === "gold") count++;
   }
-  return total;
+  return count;
 }
 
 /** World seconds as m:ss, such as 0:34. */

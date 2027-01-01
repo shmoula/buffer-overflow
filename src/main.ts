@@ -108,17 +108,17 @@ function showResults(): void {
   progress = recordClear(progress, room, state.noise);
   saveProgress(storage(), progress);
   const view = resultsView(progress, room, state.noise, clockSeconds(state));
+  element("#result-heading").textContent = view.heading;
   element("#result-noise").textContent = view.noise;
   const medal = element("#result-medal");
   medal.textContent = view.medal.toUpperCase();
   medal.className = `medal ${view.medal}`;
-  element("#result-best").textContent = view.best;
   element("#result-time").textContent = view.time;
-  element("#result-target").textContent = view.target;
-  element("#result-out").hidden = !view.gotOut;
-  const total = element("#result-total");
-  total.hidden = view.total === null;
-  total.textContent = view.total ?? "";
+  for (const [id, text] of [["#result-best", view.best], ["#result-gold", view.goldCount]] as const) {
+    const line = element(id);
+    line.hidden = text === null;
+    line.textContent = text ?? "";
+  }
   const actions: Record<string, () => void> = {
     retry: () => openRoom(room),
     next: () => openRoom(room + 1),

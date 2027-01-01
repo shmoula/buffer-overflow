@@ -1,13 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
-  GOLD_TOTAL,
   formatTime,
   freshProgress,
+  goldRooms,
   medalFor,
-  nextTarget,
   playTarget,
   recordClear,
-  totalScore,
   unlockUpTo,
 } from "../src/progress";
 
@@ -99,31 +97,11 @@ describe("playTarget", () => {
   });
 });
 
-describe("nextTarget", () => {
-  test("bronze shows the silver target", () => {
-    expect(nextTarget(1, 9)).toBe("SILVER 8");
-    expect(nextTarget(4, 40)).toBe("SILVER 28");
-  });
-  test("silver shows the gold target", () => {
-    expect(nextTarget(1, 8)).toBe("GOLD 4");
-    expect(nextTarget(4, 28)).toBe("GOLD 22");
-  });
-  test("gold is reached", () => {
-    expect(nextTarget(1, 4)).toBe("GOLD REACHED");
-  });
-});
-
-describe("totalScore", () => {
-  test("is null until all six rooms are cleared", () => {
-    const p = { ...freshProgress(), best: [4, 4, 1, 22, 11, null] };
-    expect(totalScore(p)).toBeNull();
-  });
-  test("is the sum of all bests", () => {
-    const p = { ...freshProgress(), unlocked: 6, best: [10, 10, 1, 22, 11, 6] };
-    expect(totalScore(p)).toBe(60);
-  });
-  test("gold total is 48", () => {
-    expect(GOLD_TOTAL).toBe(48);
+describe("goldRooms", () => {
+  test("counts the rooms whose best earns gold", () => {
+    expect(goldRooms(freshProgress())).toBe(0);
+    expect(goldRooms({ ...freshProgress(), best: [4, 9, 1, null, 11, 7] })).toBe(3);
+    expect(goldRooms({ ...freshProgress(), best: [4, 4, 1, 22, 11, 6] })).toBe(6);
   });
 });
 

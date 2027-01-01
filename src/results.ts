@@ -1,5 +1,6 @@
 /** What the results screen shows, as plain data. */
-import { GOLD_TOTAL, ROOM_COUNT, formatTime, medalFor, nextTarget, totalScore, type Medal, type Progress } from "./progress";
+import { ROOM_COUNT, formatTime, goldRooms, medalFor, silverTarget, type Medal, type Progress } from "./progress";
+import { roomDef } from "./room";
 
 export interface ResultsButton {
   id: "retry" | "next" | "rooms";
@@ -9,33 +10,39 @@ export interface ResultsButton {
 }
 
 export interface ResultsView {
-  noise: string;
+  heading: string;
   medal: Medal;
-  best: string;
+  /** "NOISE 9 - GOLD AT 6": this run's noise and the next medal to aim for. */
+  noise: string;
   time: string;
-  target: string;
-  gotOut: boolean;
-  /** "TOTAL n / GOLD 48" once every room is cleared, shown after room 6 only. */
-  total: string | null;
+  /** "BEST 4", only when an earlier run was better than this one. */
+  best: string | null;
+  /** "GOLD 3 OF 6", after room 6 only. */
+  goldCount: string | null;
   buttons: ResultsButton[];
 }
 
-/** `progress` must already include this clear. The medal and target come from this run's noise. */
+function noiseLine(room: number, noise: number, medal: Medal): string {
+  if (medal === "gold") return `NOISE ${noise}`;
+  if (medal === "silver") return `NOISE ${noise} - GOLD AT ${roomDef(room).gold}`;
+  return `NOISE ${noise} - SILVER AT ${silverTarget(room)}`;
+}
+
+/** `progress` must already include this clear. The medal and noise line come from this run's noise. */
 export function resultsView(progress: Progress, room: number, noise: number, seconds: number): ResultsView {
   const last = room === ROOM_COUNT;
   const best = progress.best[room - 1] ?? noise;
-  const total = last ? totalScore(progress) : null;
+  const medal = medalFor(room, noise);
   const buttons: ResultsButton[] = [{ id: "retry", text: "RETRY", label: "Retry the room" }];
   if (!last) buttons.push({ id: "next", text: "NEXT", label: "Next room" });
   buttons.push({ id: "rooms", text: "ROOMS", label: "Back to the rooms" });
   return {
-    noise: `NOISE ${noise}`,
-    medal: medalFor(room, noise),
-    best: `BEST ${best}`,
+    heading: last ? "ALL ROOMS CLEAR" : "ROOM CLEAR",
+    medal,
+    noise: noiseLine(room, noise, medal),
     time: `TIME ${formatTime(seconds)}`,
-    target: nextTarget(room, noise),
-    gotOut: last,
-    total: total === null ? null : `TOTAL ${total} / GOLD ${GOLD_TOTAL}`,
+    best: best < noise ? `BEST ${best}` : null,
+    goldCount: last ? `GOLD ${goldRooms(progress)} OF ${ROOM_COUNT}` : null,
     buttons,
   };
 }
