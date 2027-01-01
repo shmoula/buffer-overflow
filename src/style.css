@@ -63,6 +63,33 @@ body {
   gap: 8px;
 }
 
+/* Computer: title and NOISE are items of the bar itself. */
+#bar-text {
+  display: contents;
+}
+
+/* Phone: one group (top bar, hint, room, editor) centred above the buttons.
+   #controls dissolves so the buttons share #app with the group, and two equal
+   auto margins (above the top bar and above the buttons) split the free space. */
+body.phone #topbar {
+  margin-top: auto;
+  height: 56px;
+}
+
+body.phone #bar-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 1 var(--bar-text);
+  margin-right: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+body.phone #controls {
+  display: contents;
+}
+
 /* PAUSED and TURN YOUR PHONE cover everything. */
 .overlay {
   position: fixed;
