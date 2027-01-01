@@ -10,10 +10,10 @@ becomes the ground your hacker walks on. Every change to the ground makes noise,
 and the drones overhead are listening.
 
 <p align="center">
-  <img src="docs/images/drawing.png" alt="Room 3: a drawn wave is previewed under a drone, with dashed lines showing how far its noise will reach" width="80%">
+  <img src="docs/images/drawing.png" alt="A demo room: a drawn wave is previewed in front of the hacker, with dashed lines showing how far its noise will reach" width="80%">
 </p>
 <p align="center">
-  <img src="docs/images/shadow.png" alt="Room 5: a tall column of ground blocks a drone's light and shades the hacker" width="48%">
+  <img src="docs/images/heard.png" alt="A demo room: a drone that heard the wave has turned around and lights up the hacker" width="48%">
   <img src="docs/images/seen.png" alt="The failure screen: BUFFER OVERFLOW, SEEN, over columns of hex digits" width="48%">
 </p>
 
