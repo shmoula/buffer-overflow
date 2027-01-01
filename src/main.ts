@@ -12,7 +12,8 @@ import { drawArrow, drawEditor, drawHand, drawHexPicture, drawPause, drawRestart
 import { isSideways, pauseGame, pauseOnLeave, restartRoom, resumeGame } from "./pause";
 import { roomDef, ROOM_HEIGHT, ROOM_WIDTH } from "./room";
 import { playTarget, recordClear, type Progress } from "./progress";
-import { hintShown, resultsView } from "./results";
+import { attemptEnded, countFailedTry, hintFor, noTries, restartCounts, type Tries } from "./hints";
+import { resultsView } from "./results";
 import { loadProgress, saveProgress, type SaveStorage } from "./save";
 import { openingScreen, roomCards } from "./screens";
 import { blinkOn, commitBlinks, handAt, handShown, roomRestarted, type RoomMoment } from "./tutorial";
@@ -89,6 +90,9 @@ function show(next: Screen): void {
   walkInput.release();
   sound.drawing(null);
 }
+
+/** Failed tries per room while the page is open. Not saved. */
+let failedTries: Tries = noTries();
 
 /** Tutorial: whether a drawing was started since the room last started or restarted. */
 let drawingStarted = false;
@@ -264,6 +268,7 @@ function resume(): void {
   lastTime = performance.now();
 }
 function restart(): void {
+  if (restartCounts(state.status)) failedTries = countFailedTry(failedTries, state.roomNumber);
   state = restartRoom(state);
   // A drawing started at tick 0 would not look like a restart to the frame loop.
   drawingStarted = false;
@@ -436,7 +441,7 @@ function setText(target: HTMLElement, text: string): void {
 function updateText(): void {
   const def = roomDef(state.roomNumber);
   setText(titleText, `${def.number} ${def.name}`);
-  setText(hintText, hintShown(progress, state.roomNumber) ? def.hint : "");
+  setText(hintText, hintFor(failedTries, state.roomNumber));
   setText(noiseText, `NOISE ${state.noise}`);
   setText(inkText, `INK ${inkUsed(shownWave(state))}/${def.ink}`);
   setText(commitNoiseText, state.drawing ? `+${previewCommit(state)?.noise ?? 0}` : "");
@@ -466,6 +471,7 @@ function frame(now: number): void {
   syncPaused();
   // A restart (Fell, Seen) happens inside the step, so compare with the end of the last frame.
   if (roomRestarted(last, state)) drawingStarted = false;
+  if (attemptEnded(last.status, state.status)) failedTries = countFailedTry(failedTries, state.roomNumber);
   if (last.status === "playing" && state.status === "seen") sound.seen();
   if (last.status === "playing" && state.status === "fell") sound.fell();
   // The drawing tone sounds only while the pointer is down in a drawing that is not paused.

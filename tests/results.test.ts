@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { freshProgress, recordClear, type Progress } from "../src/progress";
-import { hintShown, resultsView } from "../src/results";
+import { resultsView } from "../src/results";
 
 function cleared(bests: readonly (number | null)[]): Progress {
   let progress = freshProgress();
@@ -65,13 +65,5 @@ describe("resultsView", () => {
   test("other rooms keep ROOM CLEAR and no gold count", () => {
     const view = resultsView(cleared([4, 4, 1, 22, 11, 6]), 3, 1, 30);
     expect(view).toMatchObject({ heading: "ROOM CLEAR", goldCount: null });
-  });
-});
-
-describe("hintShown", () => {
-  test("shown until the room has a best", () => {
-    expect(hintShown(freshProgress(), 1)).toBe(true);
-    expect(hintShown(cleared([4]), 1)).toBe(false);
-    expect(hintShown(cleared([4]), 2)).toBe(true);
   });
 });
