@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { attemptEnded, countFailedTry, hintFor, noTries, restartCounts } from "../src/hints";
+import { layoutFor } from "../src/layout";
+import { roomDef } from "../src/room";
 import { TUNING } from "../src/tuning";
 
 const ROOM_3 = ["IT HEARS YOU. USE THAT.", "NOISE LURES IT.", "IT TURNS TO NOISE. RUN."];
@@ -33,6 +35,20 @@ describe("hintFor", () => {
       const room = i + 2;
       expect([0, 3, 6].map((n) => hintFor(tried(room, n), room))).toEqual(hints);
     });
+  });
+});
+
+describe("fit", () => {
+  test("every hint fits on one line at 1280×800, 390×844 and 360×640", () => {
+    // Press Start 2P is square: one character is as wide as the font is tall. The hint line has 4 px padding each side.
+    for (const [w, h] of [[1280, 800], [390, 844], [360, 640]] as const) {
+      const l = layoutFor(w, h);
+      for (let room = 1; room <= 6; room++) {
+        for (const hint of roomDef(room).hints) {
+          expect(hint.length * l.font).toBeLessThanOrEqual(Math.min(l.roomWidth, w) - 8);
+        }
+      }
+    }
   });
 });
 

@@ -72,7 +72,8 @@ body {
 }
 
 #hint {
-  min-height: 32px;
+  height: 32px;
+  white-space: nowrap;
   display: flex;
   align-items: center;
 }
