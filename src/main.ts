@@ -3,6 +3,7 @@ import "./style.css";
 import { createSound, type Sound } from "./audio";
 import { setupWalkInput, walkDirection } from "./input";
 import { layoutFor, type Layout } from "./layout";
+import { textSpace } from "./phone-layout";
 import { commitDrawing, previewCommit } from "./commit";
 import { commitSounds, failureSound } from "./sound-triggers";
 import { cancelDrawing, dragEditor, inkUsed, pressEditor, releaseEditor, shownWave } from "./editor";
@@ -395,6 +396,7 @@ function applyLayout(): void {
   style.setProperty("--left-gap", px(4 * layout.tile - layout.inkBar));
   document.body.classList.toggle("computer", layout.mode === "computer");
   document.body.classList.toggle("phone", layout.mode === "phone");
+  style.setProperty("--bar-text", px(textSpace(layout)));
 
   const size = canvasSize({ width: layout.roomWidth, height: layout.roomHeight }, Math.round(window.devicePixelRatio));
   pixelScale = size.scale;
@@ -496,7 +498,20 @@ applyLayout();
 renderSound();
 show(typeof opening.screen === "number" ? "room" : "title");
 checkSideways();
-window.addEventListener("resize", applyLayout);
+/** A home screen app on iOS can come back from a turn scrolled up; put the page back to the top and work the layout out again. */
+function relayout(): void {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  applyLayout();
+}
+function relayoutAfterTurn(): void {
+  relayout();
+  // iOS may report the new size a moment late.
+  window.setTimeout(relayout, 300);
+}
+window.addEventListener("resize", relayout);
+window.addEventListener("orientationchange", relayoutAfterTurn);
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 requestAnimationFrame(frame);
